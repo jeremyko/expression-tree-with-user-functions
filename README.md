@@ -5,18 +5,33 @@ http://jeremyko.blogspot.kr/2014/03/c-expression-tree.html
 # Usage 
 
 ## compile
+cmake 3.14 or later is required. The library is built with c++11.
 ```
 mkdir build
 cd build
 cmake ..
-make 
+cmake --build . --config Release
 ```
 
 ## test
-googletest is used. If it is not installed, cmake downloads it.
+googletest is used. If it is not installed, cmake downloads it. Tests are built with c++17.
 ```
-ctest --output-on-failure
+ctest -C Release --output-on-failure
 ```
+
+## operator priority
+From highest to lowest. Operators on the same line are evaluated from left to right.
+
+1. `*` `/`
+2. `+` `-`
+3. `=` `!=` `<>` `>` `>=` `<` `<=`
+4. `&` `&&`
+5. `|` `||`
+
+## return values and errors
+- `SetInfixExpression()` returns `false` if the expression is wrong. In this case `EvaluateExpression()` returns `false` and `GetResult()` returns `NULL`.
+- `EvaluateExpression()` returns the result of a comparison or a bool function. For other expressions, it returns whether the evaluation succeeded.
+- Integer division by zero and type mismatch also return `false`. To distinguish them from a false comparison, check `GetResult()->nResultType`. It is `NODE_BOOL` only if the comparison was evaluated.
 
 ## general arithmetic
 ```cpp
@@ -73,6 +88,10 @@ EXPECT_STREQ("12abXYZ", pExpressionRslt->strResult);
 ```
 
 ## using placeholder
+- The number of a placeholder is from 1 to 50.
+- Evaluation fails if the value of a placeholder is not set.
+- Quotation marks are not needed for string values : `SetStringValueOfPlaceHolder ( 1, "abc" )` matches `:$ph1='abc'`.
+
 ```cpp
 // placeholder identifier is :$ph1, :$ph2, .... :$ph50 (max)
 bRslt = expTree.SetInfixExpression ( ":$ph1+:$ph2" );
@@ -107,3 +126,8 @@ if ( bRslt )
     EXPECT_STREQ ( "AB", pExpressionRslt->strResult );
 }
 ```
+
+# Limitations
+- `ExpressionTree` can not be copied. Pass it by reference or pointer.
+- A token (including quotation marks) and a string result can be up to 1023 characters.
+- Functions with number arguments take integers. The fractional part is discarded : `SumInt(1.5,2)` is 3.
