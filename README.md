@@ -127,8 +127,11 @@ if ( bRslt )
 }
 ```
 
+### type of number arguments
+- `FUNC_ARG_NUM` : integer. The fractional part is discarded. `SumInt(1.5,2)` is 3.
+- `FUNC_ARG_FLOAT` : float. An integer is converted to float. `SumFloat(1.5,2)` is 3.5. Use it with `FUNC_RTN_DETAILED_FLOAT` to return float.
+
 `strResult` is `std::string`. Use `c_str()` if a C string is needed.
 
 # Limitations
 - `ExpressionTree` can not be copied. Pass it by reference or pointer.
-- Functions with number arguments take integers. The fractional part is discarded : `SumInt(1.5,2)` is 3.

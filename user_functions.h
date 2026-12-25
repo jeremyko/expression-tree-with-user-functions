@@ -18,6 +18,7 @@ private:
     int     SumInt(int n1, int n2);
     int     SumInt3(int n1, int n2, int n3);
     int     SumInt4(int n1, int n2, int n3, int n4);
+    float   SumFloat(float n1, float n2);
     long    AsciiToInt(const char* str);
     string  StrCat(const string& str1, const string& str2);
     bool    GetBool(bool bCondition) { return bCondition;  };

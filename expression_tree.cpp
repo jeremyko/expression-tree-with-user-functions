@@ -936,9 +936,16 @@ bool ExpressionTree::PrepareFunctionArgs(expression_node *root)
             {
                 return false;
             }
-            if (NUMBER_FLOAT == pArg->expressionResult.nResultDetailedType)
+            if (FUNC_ARG_FLOAT == nArgType)
             {
-                //functions take integer : SumInt(1.5, 2) --> SumInt(1, 2)
+                if (NUMBER_LONG == pArg->expressionResult.nResultDetailedType)
+                {
+                    pArg->expressionResult.nResultFloat = (float)pArg->expressionResult.nResultLong;
+                }
+            }
+            else if (NUMBER_FLOAT == pArg->expressionResult.nResultDetailedType)
+            {
+                //function takes integer : SumInt(1.5, 2) --> SumInt(1, 2)
                 pArg->expressionResult.nResultLong = (long)pArg->expressionResult.nResultFloat;
             }
         }

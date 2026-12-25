@@ -45,6 +45,7 @@ bool CUserFunctions::Initialize()
     InsertMap(FUNC_RTN_NUM, FUNC_RTN_DETAILED_LONG, "SumInt", 2, FUNC_ARG_NUM, FUNC_ARG_NUM);
     InsertMap(FUNC_RTN_NUM, FUNC_RTN_DETAILED_LONG, "SumInt3", 3, FUNC_ARG_NUM, FUNC_ARG_NUM, FUNC_ARG_NUM);
     InsertMap(FUNC_RTN_NUM, FUNC_RTN_DETAILED_LONG, "SumInt4", 4, FUNC_ARG_NUM, FUNC_ARG_NUM, FUNC_ARG_NUM, FUNC_ARG_NUM);
+    InsertMap(FUNC_RTN_NUM, FUNC_RTN_DETAILED_FLOAT, "SumFloat", 2, FUNC_ARG_FLOAT, FUNC_ARG_FLOAT);
     InsertMap(FUNC_RTN_NUM, FUNC_RTN_DETAILED_LONG, "StrLen", 1, FUNC_ARG_STR);
     InsertMap(FUNC_RTN_NUM, FUNC_RTN_DETAILED_LONG, "AsciiToInt", 1, FUNC_ARG_STR);
     InsertMap(FUNC_RTN_STR, FUNC_RTN_DETAILED_STR,"StrCat", 2, FUNC_ARG_STR, FUNC_ARG_STR);
@@ -150,6 +151,11 @@ bool CUserFunctions::InvokeUserFunction(expression_node* pRoot,
                       pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.nResultLong,
                       pFuncArgRight->rightSiblingForMore2funcArgs->rightSiblingForMore2funcArgs->expressionResult.nResultLong
             );
+    }
+    else if (strcmp(pRoot->userFuncInfo.strFuncName, "SumFloat") == 0)
+    {
+        pRoot->expressionResult.nResultFloat = SumFloat(pFuncArgLeft->expressionResult.nResultFloat,
+                                                        pFuncArgRight->expressionResult.nResultFloat );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "AsciiToInt") == 0)
     {
@@ -296,6 +302,12 @@ string CUserFunctions::StrCat3(const string& str1, const string& str2, const str
 string CUserFunctions::StrCat4(const string& str1, const string& str2, const string& str3, const string& str4)
 {
     return str1 + str2 + str3 + str4;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+float CUserFunctions::SumFloat(float n1, float n2)
+{
+    return n1 + n2;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

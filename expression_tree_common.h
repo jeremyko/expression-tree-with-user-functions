@@ -52,6 +52,7 @@ enum EnumFuncArgsType
     FUNC_ARG_LONG_INT,
     FUNC_ARG_STR,
     FUNC_ARG_BOOL,
+    FUNC_ARG_FLOAT,
     MAX_FUNC_ARG_TYPE
 };
 

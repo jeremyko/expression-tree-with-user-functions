@@ -340,3 +340,27 @@ TEST(RegressionTest, NotCopyable)
     EXPECT_FALSE(std::is_copy_constructible<ExpressionTree>::value);
     EXPECT_FALSE(std::is_copy_assignable<ExpressionTree>::value);
 }
+
+///////////////////////////////////////////////////////////////////////////////
+TEST(RegressionTest, FloatFunctionArgs)
+{
+    const char* strExps[] = { "SumFloat(1.5,2)", "SumFloat(2,1.5)", "SumFloat(SumFloat(0.5,1),SumInt(1,1))" };
+    ExpressionTree expTree;
+    for (const char* strExp : strExps)
+    {
+        SCOPED_TRACE(strExp);
+        ASSERT_TRUE(expTree.SetInfixExpression(strExp));
+        EXPECT_TRUE(expTree.EvaluateExpression());
+        EXPECT_EQ(NUMBER_FLOAT, expTree.GetResult()->nResultDetailedType);
+        EXPECT_FLOAT_EQ(3.5f, expTree.GetResult()->nResultFloat);
+    }
+
+    ASSERT_TRUE(expTree.SetInfixExpression("SumFloat(:$ph1,:$ph2)"));
+    expTree.SetNumberLongValueOfPlaceHolder(1, 1);
+    expTree.SetNumberFloatValueOfPlaceHolder(2, 0.5f);
+    EXPECT_TRUE(expTree.EvaluateExpression());
+    EXPECT_FLOAT_EQ(1.5f, expTree.GetResult()->nResultFloat);
+
+    ExpectLong("SumInt(1.5,2)", 3);
+    ExpectEvaluationFail("SumFloat('a',1)");
+}
