@@ -12,7 +12,7 @@ IF (NOT TARGET GTest::gtest)
     FetchContent_MakeAvailable (googletest)
 ENDIF ()
 
-ADD_EXECUTABLE (test_cases main.cpp testCases.cpp regression_test.cpp expression_cases_test.cpp
+ADD_EXECUTABLE (test_cases main.cpp testCases.cpp regression_test.cpp expression_cases_test.cpp register_function_test.cpp
                 ../expression_tree.cpp ../token_parser.cpp ../user_functions.cpp)
 
 # recent googletest requires c++17

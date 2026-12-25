@@ -12,6 +12,8 @@ class CUserFunctions
 {
 private:    
     MAP_USER_FUNC mapFuncDefinitions;
+    map<string, USER_FUNCTION> mapRegisteredFunctions;
+    bool    InvokeRegisteredFunction(expression_node* pRoot);
     bool    Initialize();
     void    InsertMap(int nRtnType, int nRtnTypeDetailed, const char* strFuncName, int nArgCnt, ...);
     int     StrLen(const char* str);
@@ -45,6 +47,9 @@ public:
     bool GetStringSingleQuotationsBothSidesRemoved(string& strExpression);
     bool IsThisUserFunction(const char* strFuncName,  IT_MAP_USER_FUNC& itFound);    
        
+    bool RegisterFunction(const char* strFuncName, int nDetailedReturnType, 
+                          const vector<int>& vecArgTypes, const USER_FUNCTION& userFunction);
+
     bool InvokeUserFunction(expression_node* pRoot, expression_node* pFuncArgLeft, expression_node* pFuncArgRight);
 };
 #endif

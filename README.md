@@ -88,6 +88,38 @@ cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << 
 EXPECT_STREQ("12abXYZ", pExpressionRslt->strResult.c_str());
 ```
 
+## register functions at runtime
+```cpp
+// register before SetInfixExpression. It is available only in this object.
+expTree.RegisterFunction("Max", FUNC_RTN_DETAILED_LONG, { FUNC_ARG_NUM, FUNC_ARG_NUM },
+    [](const vector<const expression_result*>& args, expression_result& rslt)
+    {
+        rslt.nResultLong = max(args[0]->nResultLong, args[1]->nResultLong);
+        return true; // false : evaluation fails
+    });
+
+bRslt = expTree.SetInfixExpression("Max(:$ph1, 10) + 1");
+```
+
+| return type | set to |
+|---|---|
+| `FUNC_RTN_DETAILED_LONG` | `rslt.nResultLong` |
+| `FUNC_RTN_DETAILED_FLOAT` | `rslt.nResultFloat` |
+| `FUNC_RTN_DETAILED_STR` | `rslt.strResult` |
+| `FUNC_RTN_DETAILED_BOOL` | `rslt.bResult` |
+
+| argument type | read from |
+|---|---|
+| `FUNC_ARG_NUM` | `args[i]->nResultLong` |
+| `FUNC_ARG_FLOAT` | `args[i]->nResultFloat` |
+| `FUNC_ARG_STR` | `args[i]->strResult` |
+| `FUNC_ARG_BOOL` | `args[i]->bResult` |
+
+`RegisterFunction()` returns `false` if
+- the name already exists. (including built-in functions)
+- the name is longer than 49 characters, or has a character other than letters, digits and `_`, or starts with a digit.
+- there are more than 30 arguments, or a type is invalid, or the function is empty.
+
 ## using placeholder
 - The number of a placeholder is from 1 to 50.
 - Evaluation fails if the value of a placeholder is not set.

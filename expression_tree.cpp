@@ -127,7 +127,7 @@ bool ExpressionTree::SetInfixExpression(const char* inFix)
     DeleteExpressionTree(root_node);
     //vecPostfixResult.shrink_to_fit();
                         
-    CTokenParser parser;
+    CTokenParser parser(userFuncs);
     parser.PutExpression((char*)inFix);
 
     stack<ItemTokenInfo> opStack;
@@ -1028,7 +1028,7 @@ void ExpressionTree::EvaluateLogic(expression_node *root, expression_node* pRslt
         }
         else
         {
-            root->expressionResult.bResult = false;
+            SetEvaluationFail(root, "user function");
         }
         
     } // if (root->nType == NODE_USER_FUNCTIION)
@@ -1222,6 +1222,13 @@ bool ExpressionTree::SetNumberLongValueOfPlaceHolder(int nPos, long nVal)   //us
     return true;
 }
 
+
+///////////////////////////////////////////////////////////////////////////////
+bool ExpressionTree::RegisterFunction(const char* strFuncName, int nDetailedReturnType, 
+                                      const vector<int>& vecArgTypes, const USER_FUNCTION& userFunction)
+{
+    return userFuncs.RegisterFunction(strFuncName, nDetailedReturnType, vecArgTypes, userFunction);
+}
 
 ///////////////////////////////////////////////////////////////////////////////
 bool ExpressionTree::SetStringValueOfPlaceHolder(int nPos, const char* strVal) //using placeholder

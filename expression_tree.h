@@ -33,6 +33,11 @@ public:
     bool SetNumberLongValueOfPlaceHolder(int nPos, long nVal);   //using placeholder 20140314    
     bool SetNumberFloatValueOfPlaceHolder(int nPos, float nVal);   //using placeholder 20140314
     bool SetStringValueOfPlaceHolder(int nPos, const char* nStrVal); //using placeholder 20140314
+
+    //register a function before SetInfixExpression. it is available only in this object.
+    //nDetailedReturnType : FUNC_RTN_DETAILED_LONG, FUNC_RTN_DETAILED_FLOAT, FUNC_RTN_DETAILED_STR, FUNC_RTN_DETAILED_BOOL
+    bool RegisterFunction(const char* strFuncName, int nDetailedReturnType, 
+                          const vector<int>& vecArgTypes, const USER_FUNCTION& userFunction);
             
 protected:    
     PlaceHolderValue placeHolderArray [ MAX_PLACE_HOLDER ];

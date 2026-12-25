@@ -199,6 +199,92 @@ bool CUserFunctions::InvokeUserFunction(expression_node* pRoot,
         pRoot->expressionResult.bResult = testBool2 ( pFuncArgLeft->expressionResult.nResultLong, 
                                                       pFuncArgRight->expressionResult.bResult );
     }
+    else
+    {
+        return InvokeRegisteredFunction(pRoot);
+    }
+
+    return true;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+bool CUserFunctions::InvokeRegisteredFunction(expression_node* pRoot)
+{
+    map<string, USER_FUNCTION>::iterator itFound = mapRegisteredFunctions.find(pRoot->userFuncInfo.strFuncName);
+    if (itFound == mapRegisteredFunctions.end())
+    {
+        return false;
+    }
+
+    vector<const expression_result*> args;
+    expression_node* pArg = pRoot->left;
+    for (int i = 0; i < pRoot->userFuncInfo.ntotalInputArgCnt; i++)
+    {
+        args.push_back(&pArg->expressionResult);
+        pArg = (i == 0) ? pRoot->right : pArg->rightSiblingForMore2funcArgs;
+    }
+
+    return itFound->second(args, pRoot->expressionResult);
+}
+
+///////////////////////////////////////////////////////////////////////////////
+bool CUserFunctions::RegisterFunction(const char* strFuncName, int nDetailedReturnType, 
+                                      const vector<int>& vecArgTypes, const USER_FUNCTION& userFunction)
+{
+    if (strFuncName == NULL || !userFunction || vecArgTypes.size() > MAX_FUNC_ARG_CNT)
+    {
+        return false;
+    }
+
+    //name : A-Z a-z 0-9 _ (can not start with number)
+    size_t nNameLen = strlen(strFuncName);
+    if (nNameLen == 0 || nNameLen > MAX_FUNC_NAME_LEN || (strFuncName[0] >= '0' && strFuncName[0] <= '9'))
+    {
+        return false;
+    }
+    for (size_t i = 0; i < nNameLen; i++)
+    {
+        char ch = strFuncName[i];
+        if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_'))
+        {
+            return false;
+        }
+    }
+
+    SFuncDefInfo funcDef;
+    switch (nDetailedReturnType)
+    {
+    case FUNC_RTN_DETAILED_LONG:
+    case FUNC_RTN_DETAILED_FLOAT:
+        funcDef.nReturnType = FUNC_RTN_NUM;
+        break;
+    case FUNC_RTN_DETAILED_STR:
+        funcDef.nReturnType = FUNC_RTN_STR;
+        break;
+    case FUNC_RTN_DETAILED_BOOL:
+        funcDef.nReturnType = FUNC_RTN_BOOL;
+        break;
+    default:
+        return false;
+    }
+
+    strcpy(funcDef.strFuncName, strFuncName);
+    funcDef.nDetailedReturnType = nDetailedReturnType;
+    funcDef.ntotalInputArgCnt = (int)vecArgTypes.size();
+    for (size_t i = 0; i < vecArgTypes.size(); i++)
+    {
+        if (vecArgTypes[i] <= FUNC_ARG_NONE || vecArgTypes[i] >= MAX_FUNC_ARG_TYPE)
+        {
+            return false;
+        }
+        funcDef.nFuncArgsTypes[i] = vecArgTypes[i];
+    }
+
+    if (!mapFuncDefinitions.insert(VT_MAP_USER_FUNC(string(strFuncName), funcDef)).second)
+    {
+        return false; //already exists
+    }
+    mapRegisteredFunctions[strFuncName] = userFunction;
 
     return true;
 }

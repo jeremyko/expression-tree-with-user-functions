@@ -127,10 +127,10 @@ protected:
 	int GetTokenType(char*);
     int GetPlaceHolderLength(char *strexp); //20140314
     bool IsNumberOutOfRange(ItemTokenInfo* pNumber);
-    CUserFunctions funcMap;    
+    CUserFunctions& funcMap; //functions of ExpressionTree
 
 public:
-	CTokenParser();
+	CTokenParser(CUserFunctions& userFuncs);
 	~CTokenParser();
 
 	void PutExpression( char *exp);	

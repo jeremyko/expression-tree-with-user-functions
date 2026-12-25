@@ -10,7 +10,7 @@
 using namespace std;
 
 ///////////////////////////////////////////////////////////////////////////////
-CTokenParser::CTokenParser()
+CTokenParser::CTokenParser(CUserFunctions& userFuncs) : funcMap(userFuncs)
 {
     strExpression = NULL;
     nFuncDepth = 0;

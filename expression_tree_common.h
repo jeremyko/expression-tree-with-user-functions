@@ -3,6 +3,7 @@
 
 #include <map>
 #include <string>
+#include <functional>
 #include <vector>
 #include <iostream>
 #include <memory.h>
@@ -10,6 +11,8 @@
 using namespace std;
 
 #define MAX_PLACE_HOLDER 50
+#define MAX_FUNC_NAME_LEN 49
+#define MAX_FUNC_ARG_CNT 30
 
 #define CASE_L_LONG      8
 #define CASE_L_FLOAT     4
@@ -72,11 +75,11 @@ typedef struct _USER_FUNC_ARG
 
 typedef struct _SFuncDefInfo
 {
-    char strFuncName[50];
+    char strFuncName[MAX_FUNC_NAME_LEN + 1];
     int nReturnType;
     int nDetailedReturnType;
     int ntotalInputArgCnt;
-    int nFuncArgsTypes[30]; // FUNC_ARG_NUM, FUNC_ARG_STR
+    int nFuncArgsTypes[MAX_FUNC_ARG_CNT]; // FUNC_ARG_NUM, FUNC_ARG_STR
         
     _SFuncDefInfo()
     {        
@@ -174,6 +177,10 @@ typedef struct _expression_result_
         bResult = false;        
     }
 } expression_result;
+
+///////////////////////////////////////////////////////////////////////////////
+//function registered by RegisterFunction. returns false if evaluation fails.
+typedef std::function<bool(const vector<const expression_result*>& args, expression_result& rslt)> USER_FUNCTION;
 
 ///////////////////////////////////////////////////////////////////////////////
 struct expression_node
