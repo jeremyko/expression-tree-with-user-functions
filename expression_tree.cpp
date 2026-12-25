@@ -353,6 +353,15 @@ bool ExpressionTree::CheckCompareError(expression_node* pOpRsltLeft, expression_
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+void ExpressionTree::SetEvaluationFail(expression_node *root, const char* strReason)
+{
+    cout << "Error : " << strReason << "\n";
+    root->expressionResult.bResult = false;
+    root->expressionResult.nResultType = NODE_UNKNOWN;
+    root->expressionResult.nResultDetailedType = NODE_UNKNOWN;
+}
+
+///////////////////////////////////////////////////////////////////////////////
 void ExpressionTree::EvaluateStringCondition(   
     expression_node *root, 
     expression_node* pRsltLeft,
@@ -474,6 +483,10 @@ void ExpressionTree::EvaluateStringCondition(
             root->expressionResult.bResult = true;
         }
         break;
+
+    default: // 'a'-'b'
+        SetEvaluationFail(root, "unsupported operation");
+        return;
     }
 
     if (root->nType == NODE_CALCULATE_OPERATOR)
@@ -523,6 +536,9 @@ void ExpressionTree::EvaluateBoolCondition (
             root->expressionResult.bResult = true;
         }
         break;
+    default: // (1=1)+(1=1)
+        SetEvaluationFail ( root, "unsupported operation" );
+        return;
     }
 
     root->expressionResult.nResultType = NODE_BOOL;
@@ -642,13 +658,16 @@ void ExpressionTree::EvaluateNumericCondition(
         }
         break;
     case OPERATOR_DEVIDE:
+        if ( ( ( nCase & CASE_R_LONG ) && nLongRight == 0 ) || ( ( nCase & CASE_R_FLOAT ) && nFloatRight == 0 ) )
+        {
+            SetEvaluationFail ( root, "division by zero" );
+            return;
+        }
         if ( nCase == CASE_L_LONG_R_LONG )
         {
-            if ( nLongRight == 0 || ( nLongRight == -1 && nLongLeft == LONG_MIN ) )
+            if ( nLongRight == -1 && nLongLeft == LONG_MIN )
             {
-                cout << "Error : invalid division" << "\n";
-                root->expressionResult.nResultType = NODE_UNKNOWN;
-                root->expressionResult.nResultDetailedType = NODE_UNKNOWN;
+                SetEvaluationFail ( root, "invalid division" );
                 return;
             }
             root->expressionResult.nResultLong = nLongLeft / nLongRight;
@@ -846,6 +865,9 @@ void ExpressionTree::EvaluateNumericCondition(
             }
         }
         break;       
+    default: // 1 & 1
+        SetEvaluationFail ( root, "unsupported operation" );
+        return;
     }
     
     if ( root->nType == NODE_COMPARE_OPERATOR )

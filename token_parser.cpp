@@ -1,5 +1,7 @@
 #include <string.h>
 #include <stdlib.h>
+#include <errno.h>
+#include <float.h>
 #include "token_parser.h"
 #include "user_functions.h"
 #include <memory.h>
@@ -405,7 +407,8 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
         if (pResult->nType == NODE_NUMBER)
         {
             if (string::npos == pResult->strValue.find_first_of("0123456789") ||
-                pResult->strValue.find('.') != pResult->strValue.rfind('.')) // . , 1.2.3
+                pResult->strValue.find('.') != pResult->strValue.rfind('.') || // . , 1.2.3
+                IsNumberOutOfRange(pResult))
             {
                 cout << "Invalid number" << endl;
                 pResult->nType = TKN_ERROR;
@@ -422,6 +425,20 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
 	}// end of while
 
 	return false;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+bool CTokenParser::IsNumberOutOfRange(ItemTokenInfo* pNumber)
+{
+    if (NUMBER_LONG == pNumber->nDetailedType)
+    {
+        errno = 0;
+        strtol(pNumber->strValue.c_str(), NULL, 10);
+        return errno == ERANGE;
+    }
+
+    double dValue = atof(pNumber->strValue.c_str());
+    return dValue > FLT_MAX || dValue < -FLT_MAX;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

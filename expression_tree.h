@@ -77,6 +77,7 @@ protected:
     bool SetRealPlaceHolderValue(expression_node *root);
     bool PrepareFunctionArgs(expression_node *root);
     void EvaluateSingleOperand(expression_node *root);
+    void SetEvaluationFail(expression_node *root, const char* strReason);
     void RemoveQuotationsOfPlaceHolder(expression_node *root);
 };
 

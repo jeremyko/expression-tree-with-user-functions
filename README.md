@@ -31,7 +31,8 @@ From highest to lowest. Operators on the same line are evaluated from left to ri
 ## return values and errors
 - `SetInfixExpression()` returns `false` if the expression is wrong. In this case `EvaluateExpression()` returns `false` and `GetResult()` returns `NULL`.
 - `EvaluateExpression()` returns the result of a comparison or a bool function. For other expressions, it returns whether the evaluation succeeded.
-- Integer division by zero and type mismatch also return `false`. To distinguish them from a false comparison, check `GetResult()->nResultType`. It is `NODE_BOOL` only if the comparison was evaluated.
+- Division by zero, type mismatch and unsupported operations such as `'a'-'b'` or `1 & 1` also return `false`. To distinguish them from a false comparison, check `GetResult()->nResultType`. It is `NODE_BOOL` only if the comparison was evaluated.
+- A number that does not fit in `long` or `float` is a wrong expression. The range of `long` depends on the platform. (32 bit on Windows)
 
 ## general arithmetic
 ```cpp

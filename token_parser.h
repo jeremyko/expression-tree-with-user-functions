@@ -126,6 +126,7 @@ protected:
 	int GetIdentifierCount( char* strexp);    
 	int GetTokenType(char*);
     int GetPlaceHolderLength(char *strexp); //20140314
+    bool IsNumberOutOfRange(ItemTokenInfo* pNumber);
     CUserFunctions funcMap;    
 
 public:

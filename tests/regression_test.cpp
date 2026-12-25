@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "expression_tree.h"
 #include <type_traits>
+#include <limits.h>
 
 ///////////////////////////////////////////////////////////////////////////////
 static void ExpectLong(const char* strExp, long nExpected)
@@ -363,4 +364,53 @@ TEST(RegressionTest, FloatFunctionArgs)
 
     ExpectLong("SumInt(1.5,2)", 3);
     ExpectEvaluationFail("SumFloat('a',1)");
+}
+
+///////////////////////////////////////////////////////////////////////////////
+TEST(RegressionTest, UnsupportedOperation)
+{
+    const char* strExps[] = {
+        "'a'-'b'", "'a'*'b'", "'a'/'b'", "'a' & 'b'", "'a' | 'b'",
+        "1 & 1", "1 | 0", "1.5 & 1",
+        "(1=1)+(1=1)", "(1=1)-(1=1)", "(1=1)*(1=1)", "(1=1)/(1=1)",
+        "(1=1)<(1=2)", "(1=1)<=(1=2)", "(1=1)>(1=2)", "(1=1)>=(1=2)",
+        "('a'-'b')=''", "StrLen('a'-'b')"
+    };
+    for (const char* strExp : strExps)
+    {
+        ExpectEvaluationFail(strExp);
+    }
+
+    ExpressionTree expTree;
+    ASSERT_TRUE(expTree.SetInfixExpression(":$ph1-:$ph2"));
+    expTree.SetStringValueOfPlaceHolder(1, "a");
+    expTree.SetStringValueOfPlaceHolder(2, "b");
+    EXPECT_FALSE(expTree.EvaluateExpression());
+    expTree.SetNumberLongValueOfPlaceHolder(1, 3);
+    expTree.SetNumberLongValueOfPlaceHolder(2, 1);
+    EXPECT_TRUE(expTree.EvaluateExpression());
+    EXPECT_EQ(2, expTree.GetResult()->nResultLong);
+}
+
+///////////////////////////////////////////////////////////////////////////////
+TEST(RegressionTest, FloatDivisionByZero)
+{
+    ExpectEvaluationFail("1.0/0");
+    ExpectEvaluationFail("1/0.0");
+    ExpectEvaluationFail("1.5/0.0");
+    ExpectEvaluationFail("1.0/(0.5-0.5)=1");
+}
+
+///////////////////////////////////////////////////////////////////////////////
+TEST(RegressionTest, NumberOutOfRange)
+{
+    ExpectWrongExpression("99999999999999999999");
+    ExpectWrongExpression("-99999999999999999999");
+    ExpectWrongExpression("1+99999999999999999999");
+    ExpectWrongExpression((string(50, '9') + ".0").c_str());
+    ExpectWrongExpression(("-" + string(50, '9') + ".0").c_str());
+
+    ExpectLong(to_string(LONG_MAX).c_str(), LONG_MAX);
+    ExpectLong(to_string(LONG_MIN).c_str(), LONG_MIN);
+    ExpectEvaluationFail((to_string(LONG_MIN) + "/-1").c_str());
 }
