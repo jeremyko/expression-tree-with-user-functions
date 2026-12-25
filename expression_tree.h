@@ -20,6 +20,10 @@ class ExpressionTree
 public:
     ExpressionTree();
     virtual ~ExpressionTree();
+
+    //tree nodes are owned by this object
+    ExpressionTree(const ExpressionTree&) = delete;
+    ExpressionTree& operator=(const ExpressionTree&) = delete;
     
     bool SetInfixExpression(const char* inFix);
     bool EvaluateExpression();    
@@ -71,6 +75,9 @@ protected:
     stack<expression_node*> treeNodeMemRepository;
     
     bool SetRealPlaceHolderValue(expression_node *root);
+    bool PrepareFunctionArgs(expression_node *root);
+    void EvaluateSingleOperand(expression_node *root);
+    void RemoveQuotationsOfPlaceHolder(expression_node *root);
 };
 
 #endif

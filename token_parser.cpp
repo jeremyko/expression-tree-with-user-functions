@@ -1,4 +1,5 @@
 #include <string.h>
+#include <stdlib.h>
 #include "token_parser.h"
 #include "user_functions.h"
 #include <memory.h>
@@ -15,6 +16,7 @@ CTokenParser::CTokenParser()
     
     bThisIsNegativeNumber = false;
     bThisIsPositiveNumber = false;
+    bPreviousTokenIsUserFunction = false;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -33,6 +35,10 @@ void CTokenParser::PutExpression( char *exp)
     bThisIsNegativeNumber = false;
     bThisIsPositiveNumber = false;
 	strExpression = exp;
+
+    bPreviousTokenIsUserFunction = false;
+    processingFunctionStack = stack<SFuncDefInfo>();
+    parenthesisStack = stack<bool>();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -57,6 +63,10 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
             //cout << "GetToken : #1 [" << strExpression << "]" << endl; 
             char* pTempPos = strExpression;
             pTempPos++; //skip minus, plus
+            while (*pTempPos == CHAR_SPACE) // 3 * - 2
+            {
+                pTempPos++;
+            }
             nLength = GetNumberCount(pTempPos);
             if (nLength > 0)
             {                
@@ -74,7 +84,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                     bThisIsPositiveNumber = true;
                 }
                 
-                strExpression++; //skip minus, plus
+                strExpression = pTempPos; //skip minus, plus
                 
             }
             else
@@ -97,8 +107,15 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
         {
             nLength = GetIdentifierCount(strExpression);
 
-            char szTemp[100];
+            char szTemp[sizeof(pResult->strValue)];
             memset(&szTemp, 0x00, sizeof(szTemp));
+            if (nLength >= (int)sizeof(szTemp))
+            {
+                cout << "Too long token" << endl;
+                pResult->nType = TKN_ERROR;
+                pResult->nLength = 0;
+                return false;
+            }
             strncpy(szTemp, strExpression, nLength);
             IT_MAP_USER_FUNC itFound;
             if (funcMap.IsThisUserFunction(szTemp, itFound))
@@ -114,11 +131,13 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
 
                 processingFunctionStack.push(functionToken);
                 nFuncDepth++;
+                bIsAvailableNegativePositiveNumberNowForThePreviousType = false;
             }
             else
             {
                 pResult->nType = NODE_LITERAL;
                 pResult->nDetailedType = LITERAL;
+                bIsAvailableNegativePositiveNumberNowForThePreviousType = true;
             }
             bIsAvailableNegativePositiveNumberNowForThePreviousType = false; //Literal형에 대해 이후, 음수/양수 부호의 수식계산 불가
         }
@@ -145,7 +164,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                 }
                 pResult->nType = NODE_LITERAL;
                 pResult->nDetailedType = LITERAL;
-                bIsAvailableNegativePositiveNumberNowForThePreviousType = false;
+                bIsAvailableNegativePositiveNumberNowForThePreviousType = true;
                 break;
 
             case CHAR_LEFT_PARENTHESIS:                   // '('
@@ -156,6 +175,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                 {
                     pResult->bThisTokenBelongsToTheUserFunctions = true;
                 }
+                parenthesisStack.push(bPreviousTokenIsUserFunction);
                 bIsAvailableNegativePositiveNumberNowForThePreviousType = false;
                 break;
 
@@ -163,7 +183,12 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                 nLength = 1;
                 pResult->nType = NODE_DELIMITER;
                 pResult->nDetailedType = RIGHT_PARENTHESIS;
-                if (nFuncDepth)
+                if (parenthesisStack.empty()) // 1+2)
+                {
+                    pResult->nType = TKN_ERROR;
+                    break;
+                }
+                if (parenthesisStack.top()) //function's ) only. not SumInt((1+2)*2, 5)
                 {
                     pResult->bThisTokenBelongsToTheUserFunctions = true;
                     memcpy(&pResult->userFuncInfo, &processingFunctionStack.top(), sizeof(pResult->userFuncInfo));
@@ -171,6 +196,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                     processingFunctionStack.pop();
                     nFuncDepth--;
                 }
+                parenthesisStack.pop();
                 bIsAvailableNegativePositiveNumberNowForThePreviousType = true; //function's ) !!!! ///=======
                 break;
                             
@@ -217,7 +243,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                 nLength = 1;
                 pResult->nType = NODE_COMPARE_OPERATOR;
                 pResult->nDetailedType = COMPARE_EQUALS;
-                bIsAvailableNegativePositiveNumberNowForThePreviousType = true;  ///=======
+                bIsAvailableNegativePositiveNumberNowForThePreviousType = false; // 0 > -1
                 break;
 
             case CHAR_LESS_THAN:                          // '<'
@@ -237,7 +263,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                     pResult->nDetailedType = COMPARE_LESS_THAN;
                 }
                 pResult->nType = NODE_COMPARE_OPERATOR;
-                bIsAvailableNegativePositiveNumberNowForThePreviousType = true; ///=======
+                bIsAvailableNegativePositiveNumberNowForThePreviousType = false; // 0 > -1
                 break;
 
             case CHAR_GREATER_THAN:			              // '>'
@@ -252,7 +278,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                     pResult->nDetailedType = COMPARE_GREATER_THAN;
                 }
                 pResult->nType = NODE_COMPARE_OPERATOR;
-                bIsAvailableNegativePositiveNumberNowForThePreviousType = true; ///=======
+                bIsAvailableNegativePositiveNumberNowForThePreviousType = false; // 0 > -1
                 break;
 
             case CHAR_NOT:                                  // '!'
@@ -267,7 +293,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                     nLength = 1;
                     pResult->nType = TKN_ERROR;
                 }
-                bIsAvailableNegativePositiveNumberNowForThePreviousType = true; ///=======
+                bIsAvailableNegativePositiveNumberNowForThePreviousType = false; // 0 > -1
                 break;
 
             case CHAR_AND:                                // '&'
@@ -295,7 +321,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                 continue;
 
             case CHAR_SEMICOLON:  // ;
-            case NULL:            // end of expression
+            case 0:               // end of expression
                 nLength = 0;
                 pResult->nLength = nLength;
                 bIsAvailableNegativePositiveNumberNowForThePreviousType = false;
@@ -307,7 +333,8 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                 {
                     //cout << "this is start of a place holder!: " << strExpression << "\n";
                     nLength = GetPlaceHolderLength(strExpression);
-                    if (nLength == -1)
+                    long nIndex = strtol(strExpression + strlen(PLACE_HOLDER_PREFIX), NULL, 10);
+                    if (nLength == -1 || nIndex < 1 || nIndex > MAX_PLACE_HOLDER)
                     {
                         cout << "Invalid Place holder identifier!!" << endl;
                         pResult->nType = TKN_ERROR;
@@ -317,6 +344,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                     }                                        
                     pResult->nType = NODE_PLACE_HOLDER; 
                     pResult->nDetailedType = PLACE_HOLDER;
+                    bIsAvailableNegativePositiveNumberNowForThePreviousType = true; // :$ph1-1
                 }                                
                 break;
 
@@ -330,7 +358,7 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
             }// end of switch            
         }
 
-        if (nFuncDepth)
+        if (nFuncDepth && RIGHT_PARENTHESIS != pResult->nDetailedType)
         {
             pResult->bThisTokenBelongsToTheUserFunctions = true;
             memcpy(&pResult->userFuncInfo, &processingFunctionStack.top(), sizeof(pResult->userFuncInfo));
@@ -342,7 +370,17 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
 			return false;
 		}
                         
+        int nSignLength = (bThisIsNegativeNumber || bThisIsPositiveNumber) ? 1 : 0;
+        if (nLength + nSignLength >= (int)sizeof(pResult->strValue))
+        {
+            cout << "Too long token" << endl;
+            pResult->nType = TKN_ERROR;
+            pResult->nLength = 0;
+            return false;
+        }
+
         pResult->nLength = nLength;
+        bPreviousTokenIsUserFunction = (NODE_USER_FUNCTIION == pResult->nType);
         
         if (bThisIsNegativeNumber || bThisIsPositiveNumber)
         {
@@ -384,6 +422,19 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
             }               
         }
                
+        if (pResult->nType == NODE_NUMBER)
+        {
+            char* pDot = strchr(pResult->strValue, '.');
+            if (NULL == strpbrk(pResult->strValue, "0123456789") ||
+                (pDot != NULL && strchr(pDot + 1, '.') != NULL)) // . , 1.2.3
+            {
+                cout << "Invalid number" << endl;
+                pResult->nType = TKN_ERROR;
+                pResult->nLength = 0;
+                return false;
+            }
+        }
+
         strExpression += nLength;
 		
 		nLength = 0;
@@ -423,6 +474,11 @@ int CTokenParser::GetPlaceHolderLength(char *strexp)
         }
         else
         {            
+            if (nCount == strlen(PLACE_HOLDER_PREFIX))
+            {
+                //error!! :$ph only!
+                return -1;
+            }
             return nCount;
         }        
     }
@@ -489,11 +545,6 @@ int CTokenParser::GetNumberCount( char *strexp)
 			imsiPtr++;
 			nCount++;
 		}
-        else if (GetTokenType(*imsiPtr) == CHAR_SPACE)
-        {
-            imsiPtr++;
-            continue;
-        }
         else
         {
             return nCount;

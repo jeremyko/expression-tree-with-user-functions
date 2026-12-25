@@ -1,6 +1,9 @@
 #include "user_functions.h"
 #include "expression_tree.h"
 #include <stdarg.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 #include<iostream>
 using namespace std;
@@ -113,24 +116,36 @@ bool CUserFunctions::InvokeUserFunction(expression_node* pRoot,
     //cout << "InvokeUserFunction " << endl;
     if (strcmp(pRoot->userFuncInfo.strFuncName, "StrCat") == 0) //2 arg
     {
-        strcpy ( pRoot->expressionResult.strResult, StrCat ( pFuncArgLeft->expressionResult.strResult, 
-                                                             pFuncArgRight->expressionResult.strResult ) );
+        char* strRslt = StrCat ( pFuncArgLeft->expressionResult.strResult,
+                              pFuncArgRight->expressionResult.strResult );
+        if (strRslt == NULL)
+        {
+            return false;
+        }
+        strcpy ( pRoot->expressionResult.strResult, strRslt );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "StrCat3") == 0) //3 arg
-    {        
-        strcpy ( pRoot->expressionResult.strResult, StrCat3 ( pFuncArgLeft->expressionResult.strResult,
-            pFuncArgRight->expressionResult.strResult,
-            pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.strResult ) );
+    {
+        char* strRslt = StrCat3 ( pFuncArgLeft->expressionResult.strResult,
+                               pFuncArgRight->expressionResult.strResult,
+                               pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.strResult );
+        if (strRslt == NULL)
+        {
+            return false;
+        }
+        strcpy ( pRoot->expressionResult.strResult, strRslt );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "StrCat4") == 0) //4 arg
-    {                        
-        strcpy(pRoot->expressionResult.strResult, StrCat4(
-            pFuncArgLeft->expressionResult.strResult,
-            pFuncArgRight->expressionResult.strResult,
-            pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.strResult,
-            pFuncArgRight->rightSiblingForMore2funcArgs->rightSiblingForMore2funcArgs->expressionResult.strResult
-                            ) 
-              );
+    {
+        char* strRslt = StrCat4 ( pFuncArgLeft->expressionResult.strResult,
+                               pFuncArgRight->expressionResult.strResult,
+                               pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.strResult,
+                               pFuncArgRight->rightSiblingForMore2funcArgs->rightSiblingForMore2funcArgs->expressionResult.strResult );
+        if (strRslt == NULL)
+        {
+            return false;
+        }
+        strcpy ( pRoot->expressionResult.strResult, strRslt );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "StrLen") == 0)
     {        
@@ -183,7 +198,7 @@ bool CUserFunctions::InvokeUserFunction(expression_node* pRoot,
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "GetStrSum3") == 0)
     {        
         strcpy ( pRoot->expressionResult.strResult, GetStrSum3 ( pFuncArgLeft->expressionResult.nResultLong,
-            pFuncArgRight->expressionResult.strResult, pFuncArgRight->rightSiblingForMore2funcArgs->nLongValue ) );
+            pFuncArgRight->expressionResult.strResult, pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.nResultLong ) );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "GetBool") == 0)
     {        
@@ -291,6 +306,10 @@ int CUserFunctions::SumInt4(int n1, int n2, int n3, int n4)
 ///////////////////////////////////////////////////////////////////////////////
 char* CUserFunctions::StrCat( char* str1,  char* str2)
 {
+    if ( strlen ( str1 ) + strlen ( str2 ) >= sizeof( szReturn ) )
+    {
+        return NULL; //too long
+    }
     memset ( &szReturn, 0x00, sizeof( szReturn ) );
     strcat ( szReturn, str1 );
     strcat ( szReturn, str2 );
@@ -302,6 +321,10 @@ char* CUserFunctions::StrCat( char* str1,  char* str2)
 ///////////////////////////////////////////////////////////////////////////////
 char* CUserFunctions::StrCat3(char* str1, char* str2, char* str3)
 {   
+    if ( strlen ( str1 ) + strlen ( str2 ) + strlen ( str3 ) >= sizeof( szReturn ) )
+    {
+        return NULL; //too long
+    }
     memset ( &szReturn, 0x00, sizeof( szReturn ) );
     strcat ( szReturn, str1 );
     strcat ( szReturn, str2 );
@@ -312,6 +335,10 @@ char* CUserFunctions::StrCat3(char* str1, char* str2, char* str3)
 
 char* CUserFunctions::StrCat4(char* str1, char* str2, char* str3, char* str4)
 {    
+    if ( strlen ( str1 ) + strlen ( str2 ) + strlen ( str3 ) + strlen ( str4 ) >= sizeof( szReturn ) )
+    {
+        return NULL; //too long
+    }
     memset ( &szReturn, 0x00, sizeof( szReturn ) );
     strcat ( szReturn, str1 );
     strcat ( szReturn, str2 );

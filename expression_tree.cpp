@@ -2,43 +2,7 @@
 #include "expression_tree.h"
 #include <memory.h>
 #include <string.h>
-
-const char* NodeTypeDesc[] = {
-    "NODE_UNKNOWN",    
-    "NODE_LITERAL",
-    "NODE_NUMBER",
-    "NODE_COMPARE_OPERATOR",
-    "NODE_CALCULATE_OPERATOR",
-    "NODE_DELIMITER",
-    "NODE_USER_FUNCTIION",
-    "NODE_PLACE_HOLDER", 
-    "NODE_EMPTY"
-};
-
-const char* DetailedTypeDesc[] = {
-    "OPERATOR_PLUS",
-    "OPERATOR_MINUS",
-    "OPERATOR_TIMES",
-    "OPERATOR_DEVIDE",
-    "COMPARE_AND",
-    "COMPARE_OR",
-    "COMPARE_EQUALS",
-    "COMPARE_NOT_EQUALS",
-    "COMPARE_GREATER_THAN",
-    "COMPARE_GREATER_EQUALS",
-    "COMPARE_LESS_THAN",
-    "COMPARE_LESS_EQUALS",
-    "LEFT_PARENTHESIS",
-    "RIGHT_PARENTHESIS",
-    "PAUSE",
-    "USER_FUNCTIION",
-    "LITERAL",        
-    "NUMBER_INT", 
-    "NUMBER_LONG",  
-    "NUMBER_FLOAT", 
-    "BOOL_TYPE",   
-    "PLACE_HOLDER" 
-};
+#include <limits.h>
 
 ///////////////////////////////////////////////////////////////////////////////
 // Priority of Operator
@@ -52,19 +16,19 @@ typedef struct _struct_OpPriority
 
 type_struct_OpPriority OpPriorityTable[MAX_OP_PRIORITY_TABLE_CNT] =
 {
-    { COMPARE_AND,              1 },    // '&'
     { COMPARE_OR,               1 },    // '|'
-    { COMPARE_EQUALS,           2 },    // '='
-    { COMPARE_NOT_EQUALS,       2 },    // '<>' '!='
-    { COMPARE_GREATER_THAN,     2 },    // '>'
-    { COMPARE_GREATER_EQUALS,   2 },    // '>='
-    { COMPARE_LESS_THAN,        2 },    // '<'
-    { COMPARE_LESS_EQUALS,      2 },    // '<='    
+    { COMPARE_AND,              2 },    // '&'
+    { COMPARE_EQUALS,           3 },    // '='
+    { COMPARE_NOT_EQUALS,       3 },    // '<>' '!='
+    { COMPARE_GREATER_THAN,     3 },    // '>'
+    { COMPARE_GREATER_EQUALS,   3 },    // '>='
+    { COMPARE_LESS_THAN,        3 },    // '<'
+    { COMPARE_LESS_EQUALS,      3 },    // '<='    
 
-    { OPERATOR_PLUS,            3 },    // +
-    { OPERATOR_MINUS,           3 },    // -   
-    { OPERATOR_TIMES,           4 },    // *
-    { OPERATOR_DEVIDE,          4 }     // /     
+    { OPERATOR_PLUS,            4 },    // +
+    { OPERATOR_MINUS,           4 },    // -   
+    { OPERATOR_TIMES,           5 },    // *
+    { OPERATOR_DEVIDE,          5 }     // /     
 };
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -160,6 +124,7 @@ bool ExpressionTree::SetInfixExpression(const char* inFix)
 {       
     cout << "Infix:" << inFix << "\n";        
     vector<ItemTokenInfo>().swap(vecPostfixResult);
+    DeleteExpressionTree(root_node);
     //vecPostfixResult.shrink_to_fit();
                         
     CTokenParser parser;
@@ -168,6 +133,9 @@ bool ExpressionTree::SetInfixExpression(const char* inFix)
     stack<ItemTokenInfo> opStack;
     string postFixString = "";    
     bool bErrorOccurred = false;
+    bool bOperandExpected = true;     //false if an operator, ',' or ')' should come
+    int  nPrevDetailedType = -1;
+    stack<int> funcArgCntStack;       //number of arguments of the functions being parsed
 
     while (1)
     {
@@ -189,6 +157,58 @@ bool ExpressionTree::SetInfixExpression(const char* inFix)
              << " token.strTokenValue= " << token.strValue  <<  "\n";
         #endif
         
+        if (USER_FUNCTIION == nPrevDetailedType && LEFT_PARENTHESIS != token.nDetailedType)
+        {
+            bErrorOccurred = true; // SumInt 1
+            break;
+        }
+
+        if (IsUserFunction(&token) || IsOperand(&token) || LEFT_PARENTHESIS == token.nDetailedType)
+        {
+            if (!bOperandExpected)
+            {
+                bErrorOccurred = true; // 1 2
+                break;
+            }
+            if (LEFT_PARENTHESIS == token.nDetailedType && USER_FUNCTIION == nPrevDetailedType)
+            {
+                funcArgCntStack.push(1);
+            }
+            bOperandExpected = !IsOperand(&token) || IsUserFunction(&token);
+        }
+        else if (RIGHT_PARENTHESIS == token.nDetailedType)
+        {
+            if (bOperandExpected)
+            {
+                if (LEFT_PARENTHESIS != nPrevDetailedType || !token.bThisTokenBelongsToTheUserFunctions)
+                {
+                    bErrorOccurred = true; // (1+)
+                    break;
+                }
+                funcArgCntStack.top() = 0; // GetInt100()
+            }
+            if (token.bThisTokenBelongsToTheUserFunctions)
+            {
+                if (funcArgCntStack.top() != token.userFuncInfo.ntotalInputArgCnt)
+                {
+                    bErrorOccurred = true; // SumInt(1,2,3)
+                    break;
+                }
+                funcArgCntStack.pop();
+            }
+            bOperandExpected = false;
+        }
+        else // operator, comma
+        {
+            if (bOperandExpected || (COMMA == token.nDetailedType && !token.bThisTokenBelongsToTheUserFunctions))
+            {
+                bErrorOccurred = true; // 1 + * 2 , 1,2
+                break;
+            }
+            bOperandExpected = true;
+        }
+        nPrevDetailedType = token.nDetailedType;
+
         if (IsUserFunction(&token))
         {
             opStack.push(token); //no precedence between functions 
@@ -224,6 +244,17 @@ bool ExpressionTree::SetInfixExpression(const char* inFix)
                 vecPostfixResult.push_back(opStack.top());
                 opStack.pop();
             }           
+
+            ItemTokenInfo leftParenthesis = opStack.top();
+            opStack.pop();
+            bool bFunctionArgs = !opStack.empty() && IsUserFunction(&opStack.top());
+            if (!bFunctionArgs)
+            {
+                bErrorOccurred = true; // SumInt((1,2))
+                break;
+            }
+            opStack.push(leftParenthesis);
+            funcArgCntStack.top()++;
         }
         else if (LEFT_PARENTHESIS == token.nDetailedType)
         {            
@@ -241,18 +272,10 @@ bool ExpressionTree::SetInfixExpression(const char* inFix)
                         //pop till starting function name 
                         opStack.pop(); 
                         
-                        if (opStack.top().nDetailedType == LEFT_PARENTHESIS)
-                        {
-                            // (SumInt(1,1))
-                            opStack.pop();
-                        }
-                        else
-                        {
-                            postFixString += " ";
-                            postFixString += opStack.top().strValue; //function name
-                            vecPostfixResult.push_back(opStack.top());
-                            opStack.pop();
-                        }
+                        postFixString += " ";
+                        postFixString += opStack.top().strValue; //function name
+                        vecPostfixResult.push_back(opStack.top());
+                        opStack.pop();
                         
                         break; 
                     }
@@ -271,13 +294,19 @@ bool ExpressionTree::SetInfixExpression(const char* inFix)
         } //RIGHT_PARENTHESIS
     }
 
-    if (bErrorOccurred)
+    if (bErrorOccurred || bOperandExpected)
     {
+        cout << "ERROR : Wrong Expression!!\n";
         return false;
     }
 
     while (!opStack.empty())
     {
+        if (LEFT_PARENTHESIS == opStack.top().nDetailedType) // (1+2
+        {
+            cout << "ERROR : Wrong Expression!!\n";
+            return false;
+        }
         postFixString += " ";
         postFixString += opStack.top().strValue;
 
@@ -336,6 +365,12 @@ void ExpressionTree::EvaluateStringCondition(
     switch (root->nDetailedType)
     {
     case OPERATOR_PLUS:
+        if ( strlen ( pRsltLeft->expressionResult.strResult ) + strlen ( pRsltRight->expressionResult.strResult ) >= 
+             sizeof( root->expressionResult.strResult ) )
+        {
+            cout << "Error : too long string" << "\n";
+            return;
+        }
         strcat(root->expressionResult.strResult , pRsltLeft->expressionResult.strResult);
         strcat ( root->expressionResult.strResult, pRsltRight->expressionResult.strResult );
         break;
@@ -484,6 +519,18 @@ void ExpressionTree::EvaluateBoolCondition (
             root->expressionResult.bResult = true;
         }
         break;
+    case COMPARE_EQUALS:
+        if ( pRsltLeft->expressionResult.bResult == pRsltRight->expressionResult.bResult )
+        {
+            root->expressionResult.bResult = true;
+        }
+        break;
+    case COMPARE_NOT_EQUALS:
+        if ( pRsltLeft->expressionResult.bResult != pRsltRight->expressionResult.bResult )
+        {
+            root->expressionResult.bResult = true;
+        }
+        break;
     }
 
     root->expressionResult.nResultType = NODE_BOOL;
@@ -605,6 +652,13 @@ void ExpressionTree::EvaluateNumericCondition(
     case OPERATOR_DEVIDE:
         if ( nCase == CASE_L_LONG_R_LONG )
         {
+            if ( nLongRight == 0 || ( nLongRight == -1 && nLongLeft == LONG_MIN ) )
+            {
+                cout << "Error : invalid division" << "\n";
+                root->expressionResult.nResultType = NODE_UNKNOWN;
+                root->expressionResult.nResultDetailedType = NODE_UNKNOWN;
+                return;
+            }
             root->expressionResult.nResultLong = nLongLeft / nLongRight;
         }
         else if ( nCase == CASE_L_LONG_R_FLOAT )
@@ -828,12 +882,6 @@ bool ExpressionTree::SetRealPlaceHolderValue( expression_node* root)
         return true;
     }
 
-    bool bRtn = SetRealPlaceHolderValue(root->rightSiblingForMore2funcArgs);
-    if (!bRtn)
-    {
-        return false;
-    }
-
     char szTemp[100];
     memset(&szTemp, 0x00, sizeof(szTemp));
     strncpy(szTemp, root->strVal + 4, strlen(root->strVal) - 4);
@@ -868,22 +916,77 @@ bool ExpressionTree::SetRealPlaceHolderValue( expression_node* root)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+bool ExpressionTree::PrepareFunctionArgs(expression_node *root)
+{
+    expression_node* pArg = root->left;
+
+    for (int i = 0; i < root->userFuncInfo.ntotalInputArgCnt; i++)
+    {
+        SetRealPlaceHolderValue(pArg);
+
+        int nArgType = root->userFuncInfo.nFuncArgsTypes[i];
+        int nResultType = pArg->expressionResult.nResultType;
+
+        if (FUNC_ARG_STR == nArgType)
+        {
+            if (nResultType != NODE_LITERAL)
+            {
+                return false;
+            }
+        }
+        else if (FUNC_ARG_BOOL == nArgType)
+        {
+            if (nResultType != NODE_BOOL)
+            {
+                return false;
+            }
+        }
+        else
+        {
+            if (nResultType != NODE_NUMBER)
+            {
+                return false;
+            }
+            if (NUMBER_FLOAT == pArg->expressionResult.nResultDetailedType)
+            {
+                //functions take integer : SumInt(1.5, 2) --> SumInt(1, 2)
+                pArg->expressionResult.nResultLong = (long)pArg->expressionResult.nResultFloat;
+            }
+        }
+
+        pArg = (i == 0) ? root->right : pArg->rightSiblingForMore2funcArgs;
+    }
+
+    return true;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+void ExpressionTree::RemoveQuotationsOfPlaceHolder(expression_node *root)
+{
+    //value of placeholder can be both abc and 'abc'
+    char* strResult = root->expressionResult.strResult;
+    int nLength = strlen(strResult);
+
+    if (root->nType == NODE_PLACE_HOLDER && nLength >= 2 &&
+        strResult[0] == CHAR_SINGLE_QUOTATION && strResult[nLength - 1] == CHAR_SINGLE_QUOTATION)
+    {
+        memmove(strResult, strResult + 1, nLength - 2);
+        strResult[nLength - 2] = 0;
+    }
+}
+
+///////////////////////////////////////////////////////////////////////////////
 void ExpressionTree::EvaluateLogic(expression_node *root, expression_node* pRsltLeft, expression_node* pRsltRight)
 {
+    //clear the result of previous evaluation
+    root->expressionResult.bResult = false;
+    root->expressionResult.nResultType = NODE_UNKNOWN;
+    root->expressionResult.nResultDetailedType = NODE_UNKNOWN;
+    root->expressionResult.strResult[0] = 0;
+
     if (root->nType == NODE_USER_FUNCTIION) //////////////////////////
     {  
-        //20140314//////////////////////////////////////////
-        if (pRsltLeft->nType == NODE_PLACE_HOLDER)  //20140314 
-        {
-            SetRealPlaceHolderValue(pRsltLeft);
-        }
-        if(pRsltRight->nType == NODE_PLACE_HOLDER)
-        {
-            SetRealPlaceHolderValue( pRsltRight);
-        }
-        ///////////////////////////////////////////////////
-
-        if (userFuncs.InvokeUserFunction(root,  pRsltLeft,  pRsltRight ))
+        if (PrepareFunctionArgs(root) && userFuncs.InvokeUserFunction(root,  pRsltLeft,  pRsltRight ))
         {   
             //TODO remove converting !!!
             if (root->userFuncInfo.nReturnType == FUNC_RTN_STR)
@@ -914,68 +1017,47 @@ void ExpressionTree::EvaluateLogic(expression_node *root, expression_node* pRslt
     } // if (root->nType == NODE_USER_FUNCTIION)
     else
     {
-        if (pRsltLeft->nType != NODE_PLACE_HOLDER && pRsltRight->nType != NODE_PLACE_HOLDER) //20140314 
+        SetRealPlaceHolderValue ( pRsltLeft );  //20140314 
+        SetRealPlaceHolderValue ( pRsltRight );
+
+        if (!CheckCompareError(pRsltLeft, pRsltRight))
         {
-            if (!CheckCompareError(pRsltLeft, pRsltRight))
-            {
-                cout << "Error : CheckCompareError" << "\n";            
-                root->expressionResult.bResult = false;
-                return;
-            }
+            cout << "Error : CheckCompareError" << "\n";            
+            root->expressionResult.bResult = false;
+            return;
         }
 
-        //////////////////////////////////////////////////////////////////////////////////////
-        if ( pRsltLeft->nType == NODE_PLACE_HOLDER || pRsltRight->nType == NODE_PLACE_HOLDER ) //20140314 
+        if ( pRsltLeft->expressionResult.nResultType == NODE_LITERAL && pRsltRight->expressionResult.nResultType == NODE_LITERAL )
         {
-            if ( pRsltLeft->nType == NODE_PLACE_HOLDER )  //20140314 
+            //if expression is '12'='1'+'2' , strip off both side's single quotations..
+            if ( pRsltLeft->strVal [ 0 ] == CHAR_SINGLE_QUOTATION &&
+                 pRsltLeft->strVal [ strlen ( pRsltLeft->strVal ) - 1 ] == CHAR_SINGLE_QUOTATION )
             {
-                SetRealPlaceHolderValue ( pRsltLeft );
+                userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltLeft->strVal );
+                userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltLeft->expressionResult.strResult );
             }
-            if ( pRsltRight->nType == NODE_PLACE_HOLDER )
+            if ( pRsltRight->strVal [ 0 ] == CHAR_SINGLE_QUOTATION &&
+                 pRsltRight->strVal [ strlen ( pRsltRight->strVal ) - 1 ] == CHAR_SINGLE_QUOTATION )
             {
-                SetRealPlaceHolderValue ( pRsltRight );
-            }
-
-            if ( pRsltLeft->expressionResult.nResultType == NODE_NUMBER && pRsltRight->expressionResult.nResultType == NODE_NUMBER )
-            {
-                EvaluateNumericCondition ( root, pRsltLeft, pRsltRight );
-                
-            }
-            else if ( pRsltLeft->expressionResult.nResultType == NODE_LITERAL && pRsltRight->expressionResult.nResultType == NODE_LITERAL )
-            {
-                EvaluateStringCondition ( root, pRsltLeft, pRsltRight );
+                userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltRight->strVal );
+                userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltRight->expressionResult.strResult );
             }
 
+            if ( root->nType == NODE_COMPARE_OPERATOR )
+            {
+                RemoveQuotationsOfPlaceHolder ( pRsltLeft );
+                RemoveQuotationsOfPlaceHolder ( pRsltRight );
+            }
+
+            EvaluateStringCondition ( root, pRsltLeft, pRsltRight );
         }
-        //////////////////////////////////////////////////////
-        else
+        else if ( pRsltLeft->expressionResult.nResultType == NODE_NUMBER && pRsltRight->expressionResult.nResultType == NODE_NUMBER )
         {
-            if ( pRsltLeft->expressionResult.nResultType == NODE_LITERAL && pRsltRight->expressionResult.nResultType == NODE_LITERAL )
-            {
-                //if expression is '12'='1'+'2' , strip off both side's single quotations..
-                if ( pRsltLeft->strVal [ 0 ] == CHAR_SINGLE_QUOTATION &&
-                     pRsltLeft->strVal [ strlen ( pRsltLeft->strVal ) - 1 ] == CHAR_SINGLE_QUOTATION )
-                {
-                    userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltLeft->strVal );
-                    userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltLeft->expressionResult.strResult );
-                }
-                if ( pRsltRight->strVal [ 0 ] == CHAR_SINGLE_QUOTATION &&
-                     pRsltRight->strVal [ strlen ( pRsltRight->strVal ) - 1 ] == CHAR_SINGLE_QUOTATION )
-                {
-                    userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltRight->strVal );
-                    userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltRight->expressionResult.strResult );
-                }
-
-                EvaluateStringCondition ( root, pRsltLeft, pRsltRight );
-            }
-            else if ( pRsltLeft->expressionResult.nResultType == NODE_NUMBER && pRsltRight->expressionResult.nResultType == NODE_NUMBER )
-            {
-                EvaluateNumericCondition ( root, pRsltLeft, pRsltRight );
-            }
-            else if ( pRsltLeft->expressionResult.nResultType == NODE_BOOL && pRsltRight->expressionResult.nResultType == NODE_BOOL )
-            {
-                EvaluateBoolCondition ( root, pRsltLeft, pRsltRight );
-            }
+            EvaluateNumericCondition ( root, pRsltLeft, pRsltRight );
+        }
+        else if ( pRsltLeft->expressionResult.nResultType == NODE_BOOL && pRsltRight->expressionResult.nResultType == NODE_BOOL )
+        {
+            EvaluateBoolCondition ( root, pRsltLeft, pRsltRight );
         }
     }
 }
@@ -990,39 +1072,26 @@ int ExpressionTree::GetDepth()
 ///////////////////////////////////////////////////////////////////////////////
 int ExpressionTree::GetDepth(expression_node* root)
 {   
-    /* TODO
-    int nLeftDepth, nRightDepth, nRightDepth2, nRightDepthReal;
-
-    if (root == NULL)
+    if (root == NULL || root->nType == NODE_EMPTY)
     {
         return 0;
     }
-    else
+
+    int nMaxDepth = GetDepth(root->left);
+
+    //right and the other arguments of a function
+    expression_node* pArg = root->right;
+    while (pArg != NULL)
     {
-        nLeftDepth = GetDepth(root->left);
-        
-        nRightDepth2 = GetDepth(root->rightSiblingForMore2funcArgs);
-        if (root->right)
+        int nArgDepth = GetDepth(pArg);
+        if (nArgDepth > nMaxDepth)
         {
-            nRightDepth2 += GetDepth(root->right->rightSiblingForMore2funcArgs);
+            nMaxDepth = nArgDepth;
         }
-
-        nRightDepth = GetDepth(root->right);
-
-        nRightDepthReal = nRightDepth > nRightDepth2 ? nRightDepth : nRightDepth2;
-        
-        if (nLeftDepth > nRightDepthReal)
-        {
-            return nLeftDepth + 1;
-        }
-        else
-        {
-            return nRightDepthReal + 1;
-        }
+        pArg = pArg->rightSiblingForMore2funcArgs;
     }
-    */
 
-    return 0;
+    return nMaxDepth + 1;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1046,8 +1115,12 @@ void ExpressionTree::EvaluateConditionNonRecursive(expression_node *root)
            
             if (root->left && root->right)
             {  
-                EvaluateConditionNonRecursive(root->right->rightSiblingForMore2funcArgs);
-                EvaluateConditionNonRecursive(root->rightSiblingForMore2funcArgs);
+                expression_node* pSibling = root->right->rightSiblingForMore2funcArgs;
+                while (pSibling != NULL)
+                {
+                    EvaluateConditionNonRecursive(pSibling);
+                    pSibling = pSibling->rightSiblingForMore2funcArgs;
+                }
                
                 EvaluateLogic(root, root->left, root->right );
                 
@@ -1059,8 +1132,35 @@ void ExpressionTree::EvaluateConditionNonRecursive(expression_node *root)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+void ExpressionTree::EvaluateSingleOperand(expression_node *root)
+{
+    // 5 , 'abc' , :$ph1
+    SetRealPlaceHolderValue(root);
+
+    if (root->strVal[0] == CHAR_SINGLE_QUOTATION)
+    {
+        userFuncs.GetStringSingleQuotationsBothSidesRemoved(root->strVal);
+        userFuncs.GetStringSingleQuotationsBothSidesRemoved(root->expressionResult.strResult);
+    }
+
+    root->expressionResult.bResult = (root->expressionResult.nResultType == NODE_NUMBER ||
+                                      root->expressionResult.nResultType == NODE_LITERAL);
+}
+
+///////////////////////////////////////////////////////////////////////////////
 bool ExpressionTree::EvaluateExpression()
 {        
+    if (root_node == NULL)
+    {
+        return false;
+    }
+
+    if (root_node->left == NULL && root_node->right == NULL)
+    {
+        EvaluateSingleOperand(root_node);
+        return root_node->expressionResult.bResult;
+    }
+
     EvaluateConditionNonRecursive(root_node); 
                 
     return root_node->expressionResult.bResult;
@@ -1069,13 +1169,18 @@ bool ExpressionTree::EvaluateExpression()
 ///////////////////////////////////////////////////////////////////////////////
 expression_result* ExpressionTree::GetResult()
 {    
+    if (root_node == NULL)
+    {
+        return NULL;
+    }
+
     return & root_node->expressionResult; 
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 bool ExpressionTree::SetNumberFloatValueOfPlaceHolder(int nPos, float nVal)   //using placeholder 20140314
 {
-    if ( nPos - 1 >= MAX_PLACE_HOLDER  )
+    if ( nPos < 1 || nPos - 1 >= MAX_PLACE_HOLDER  )
     {
         return false;
     }
@@ -1089,7 +1194,7 @@ bool ExpressionTree::SetNumberFloatValueOfPlaceHolder(int nPos, float nVal)   //
 ///////////////////////////////////////////////////////////////////////////////
 bool ExpressionTree::SetNumberLongValueOfPlaceHolder(int nPos, long nVal)   //using placeholder 20140314
 {
-    if ( nPos - 1 >= MAX_PLACE_HOLDER  )
+    if ( nPos < 1 || nPos - 1 >= MAX_PLACE_HOLDER  )
     {
         return false;
     }
@@ -1104,7 +1209,7 @@ bool ExpressionTree::SetNumberLongValueOfPlaceHolder(int nPos, long nVal)   //us
 ///////////////////////////////////////////////////////////////////////////////
 bool ExpressionTree::SetStringValueOfPlaceHolder(int nPos, const char* strVal) //using placeholder
 {
-    if ( nPos - 1 >= MAX_PLACE_HOLDER  )
+    if ( nPos < 1 || nPos - 1 >= MAX_PLACE_HOLDER  )
     {
         return false;
     }
@@ -1444,5 +1549,6 @@ void ExpressionTree::DeleteExpressionTree(expression_node* root)
 
         --memStatus;
     }
-    
+
+    root_node = NULL;
 }

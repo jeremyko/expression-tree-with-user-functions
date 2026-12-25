@@ -12,6 +12,12 @@ cmake ..
 make 
 ```
 
+## test
+googletest is used. If it is not installed, cmake downloads it.
+```
+ctest --output-on-failure
+```
+
 ## general arithmetic
 ```cpp
 ExpressionTree expTree;

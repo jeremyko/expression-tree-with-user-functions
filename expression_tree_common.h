@@ -99,6 +99,8 @@ class PlaceHolderValue //20140314
 public:
     PlaceHolderValue()
     {
+        nPlaceHolderDataType = -1;
+        nPlaceHolderDetailedDataType = -1;
         nLongValue  = -1;
         nFloatValue = -1.0;
         memset(stringVal, 0x00, sizeof(stringVal));

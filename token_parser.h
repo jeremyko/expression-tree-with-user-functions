@@ -108,6 +108,8 @@ private:
     int GetLiteralCount( char* strexp); 
     int nFuncDepth;
     stack<SFuncDefInfo> processingFunctionStack;   
+    stack<bool> parenthesisStack; //true if the '(' belongs to a function call
+    bool bPreviousTokenIsUserFunction;
     bool bIsAvailableNegativePositiveNumberNowForThePreviousType; //for checking negative number :     
     bool bThisIsNegativeNumber; 
     bool bThisIsPositiveNumber; 

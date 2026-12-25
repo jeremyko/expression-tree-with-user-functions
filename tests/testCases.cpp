@@ -1089,7 +1089,7 @@ TEST(ExpressionTest, Functions)
     cout << "expTree.EvaluateExpression returns :" << bRslt << "\n";
 
     cout << "\n---------------------------------------\n";
-    bRslt = expTree.SetInfixExpression("SumInt( StrLen( 'abc'), StrLen('def')) )");
+    bRslt = expTree.SetInfixExpression("SumInt( StrLen( 'abc'), StrLen('def') )");
     EXPECT_TRUE(bRslt);
     bRslt = expTree.EvaluateExpression();
     EXPECT_TRUE(bRslt);
