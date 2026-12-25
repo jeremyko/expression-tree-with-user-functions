@@ -87,7 +87,7 @@ TEST(ExpressionTest, PlaceHolderTest)
         EXPECT_TRUE ( bRslt );
         pExpressionRslt = expTree.GetResult ( );
         cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-        EXPECT_STREQ ( "AB", pExpressionRslt->strResult );
+        EXPECT_STREQ ( "AB", pExpressionRslt->strResult.c_str() );
     }
 
     cout << "\n---------------------------------------\n";
@@ -110,7 +110,7 @@ TEST(ExpressionTest, PlaceHolderTest)
         EXPECT_TRUE ( bRslt );
         pExpressionRslt = expTree.GetResult ( );
         cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-        EXPECT_STREQ ( "12345678910X", pExpressionRslt->strResult );
+        EXPECT_STREQ ( "12345678910X", pExpressionRslt->strResult.c_str() );
     }   
 
     cout << "\n---------------------------------------\n";
@@ -125,7 +125,7 @@ TEST(ExpressionTest, PlaceHolderTest)
         EXPECT_TRUE(bRslt);
         pExpressionRslt = expTree.GetResult();
         cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-        EXPECT_STREQ("ABC", pExpressionRslt->strResult);
+        EXPECT_STREQ("ABC", pExpressionRslt->strResult.c_str());
     }
 
     cout << "\n---------------------------------------\n";
@@ -341,7 +341,7 @@ TEST(ExpressionTest, CHK)
     //EXPECT_EQ(2, expTree.GetDepth());
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ(":(", pExpressionRslt->strResult);
+    EXPECT_STREQ(":(", pExpressionRslt->strResult.c_str());
     
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("StrCat('1',StrCat('a',StrCat('X','Y')) )");
@@ -350,7 +350,7 @@ TEST(ExpressionTest, CHK)
     EXPECT_TRUE(bRslt);    
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("1aXY", pExpressionRslt->strResult);
+    EXPECT_STREQ("1aXY", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("StrCat3('1','2',StrCat3('a','b',StrCat3('X','Y','Z')) )");
@@ -359,7 +359,7 @@ TEST(ExpressionTest, CHK)
     EXPECT_TRUE(bRslt);    
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("12abXYZ", pExpressionRslt->strResult);
+    EXPECT_STREQ("12abXYZ", pExpressionRslt->strResult.c_str());
 
 }
 
@@ -482,7 +482,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("ABCDE", pExpressionRslt->strResult);
+    EXPECT_STREQ("ABCDE", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("'1' + StrCat3('A','B', StrCat3('C','D','E')) = '1ABCDE'");
@@ -504,7 +504,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("1234567", pExpressionRslt->strResult);
+    EXPECT_STREQ("1234567", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("StrCat3('1',StrCat3('2','3',StrCat3('4','5',StrCat3('6','7',StrCat3('8','9','10')))),'X')");
@@ -513,7 +513,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("12345678910X", pExpressionRslt->strResult);
+    EXPECT_STREQ("12345678910X", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("SumInt3(1,SumInt3(3,4,SumInt3(5,6,SumInt3(7,8,SumInt(9,10)))),2)");
@@ -586,7 +586,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("123", pExpressionRslt->strResult);
+    EXPECT_STREQ("123", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("1+2");
@@ -635,7 +635,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("12abc", pExpressionRslt->strResult);
+    EXPECT_STREQ("12abc", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("SumInt4(1+1, 1+1, 1+1, 1+1)");
@@ -669,7 +669,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("123", pExpressionRslt->strResult);
+    EXPECT_STREQ("123", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("SumInt(1+2, 2)");
@@ -765,7 +765,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("ab", pExpressionRslt->strResult);
+    EXPECT_STREQ("ab", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("StrCat('a','b')+StrCat('c','d')");
@@ -774,7 +774,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("abcd", pExpressionRslt->strResult);
+    EXPECT_STREQ("abcd", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("'abcd'=StrCat('a','b')+StrCat('c','d')");
@@ -920,7 +920,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("123", pExpressionRslt->strResult);
+    EXPECT_STREQ("123", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("StrCat4('1','2', '3','4')");
@@ -929,7 +929,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("1234", pExpressionRslt->strResult);
+    EXPECT_STREQ("1234", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("StrCat('a','b')+StrCat4('1','2', '3','4')");
@@ -938,7 +938,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("ab1234", pExpressionRslt->strResult);
+    EXPECT_STREQ("ab1234", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("GetInt100()");
@@ -1140,7 +1140,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("60", pExpressionRslt->strResult);
+    EXPECT_STREQ("60", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("GetStrSum(10,'20')");
@@ -1149,7 +1149,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("30", pExpressionRslt->strResult);
+    EXPECT_STREQ("30", pExpressionRslt->strResult.c_str());
 
 
     cout << "\n---------------------------------------\n";
@@ -1159,7 +1159,7 @@ TEST(ExpressionTest, Functions)
     EXPECT_TRUE(bRslt);
     pExpressionRslt = expTree.GetResult();
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ("130", pExpressionRslt->strResult);
+    EXPECT_STREQ("130", pExpressionRslt->strResult.c_str());
 
     cout << "\n---------------------------------------\n";
     bRslt = expTree.SetInfixExpression("GetStrPlus100(10)");

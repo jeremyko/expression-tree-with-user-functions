@@ -2,6 +2,7 @@
 #define	_COMMON_HEADER_H_
 
 #include <map>
+#include <string>
 #include <vector>
 #include <iostream>
 #include <memory.h>
@@ -103,14 +104,13 @@ public:
         nPlaceHolderDetailedDataType = -1;
         nLongValue  = -1;
         nFloatValue = -1.0;
-        memset(stringVal, 0x00, sizeof(stringVal));
     }
 protected:
     int     nPlaceHolderDataType; 
     int     nPlaceHolderDetailedDataType; 
     long    nLongValue;
     float   nFloatValue;
-    char    stringVal[1024];
+    string  stringVal;
 
 public:
     void SetDataType(int nDataType, int nDetailedDataType)
@@ -124,11 +124,10 @@ public:
 
     void SetStringData(const char* strData)
     {
-        //snprintf(stringVal, sizeof(stringVal),  "'%s'",strData);
-        snprintf(stringVal, sizeof(stringVal),  "%s",strData);
+        stringVal = strData;
     }
 
-    char* GetStringData()
+    const string& GetStringData()
     {
         return stringVal;
     }
@@ -163,7 +162,7 @@ typedef struct _expression_result_
     long   nResultLong;
     float  nResultFloat;    
     bool   bResult;
-    char   strResult[1024];
+    string strResult;
 
     _expression_result_()
     {
@@ -172,7 +171,6 @@ typedef struct _expression_result_
         nResultLong = -1;
         nResultFloat = -1.0;
         bResult = false;        
-        memset(&strResult, 0x00, sizeof(strResult));
     }
 } expression_result;
 
@@ -185,7 +183,7 @@ struct expression_node
     int    nDetailedType;
     long   nLongValue;
     float  nFloatValue;                
-    char   strVal[1024];    
+    string strVal;    
     SFuncDefInfo userFuncInfo;//filled only if this is a function
     //--------------------------------------
     
@@ -211,7 +209,6 @@ struct expression_node
         nDetailedType = -1;        
         nLongValue = -1;
         nFloatValue = -1.0;
-        memset(&strVal, 0x00, sizeof(strVal));
 
         rightSiblingForMore2funcArgs = NULL;
         left = NULL;

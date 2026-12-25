@@ -84,7 +84,7 @@ EXPECT_TRUE(bRslt);
 EXPECT_EQ(4, expTree.GetDepth());
 pExpressionRslt = expTree.GetResult();
 cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-EXPECT_STREQ("12abXYZ", pExpressionRslt->strResult);
+EXPECT_STREQ("12abXYZ", pExpressionRslt->strResult.c_str());
 ```
 
 ## using placeholder
@@ -123,11 +123,12 @@ if ( bRslt )
     EXPECT_TRUE ( bRslt );
     pExpressionRslt = expTree.GetResult ( );
     cout << "expTree.EvaluateExpression returns :" << pExpressionRslt->strResult << "\n";
-    EXPECT_STREQ ( "AB", pExpressionRslt->strResult );
+    EXPECT_STREQ ( "AB", pExpressionRslt->strResult.c_str() );
 }
 ```
 
+`strResult` is `std::string`. Use `c_str()` if a C string is needed.
+
 # Limitations
 - `ExpressionTree` can not be copied. Pass it by reference or pointer.
-- A token (including quotation marks) and a string result can be up to 1023 characters.
 - Functions with number arguments take integers. The fractional part is discarded : `SumInt(1.5,2)` is 3.

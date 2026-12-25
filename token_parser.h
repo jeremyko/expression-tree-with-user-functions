@@ -9,9 +9,17 @@ typedef struct __ItemTokenInfo
 	int     nType;         
 	int     nDetailedType;      
 	int     nLength;    
-    char    strValue[1024];    
+    string  strValue;    
     bool    bThisTokenBelongsToTheUserFunctions;//true only if this token belongs to a function :    
     SFuncDefInfo userFuncInfo;
+
+    __ItemTokenInfo()
+    {
+        nType = 0;
+        nDetailedType = 0;
+        nLength = 0;
+        bThisTokenBelongsToTheUserFunctions = false;
+    }
 } ItemTokenInfo ;
 
 //--------------------------------------------------------------------------

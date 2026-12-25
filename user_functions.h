@@ -19,18 +19,18 @@ private:
     int     SumInt3(int n1, int n2, int n3);
     int     SumInt4(int n1, int n2, int n3, int n4);
     long    AsciiToInt(const char* str);
-    char*   StrCat(char* str1, char* str2);
+    string  StrCat(const string& str1, const string& str2);
     bool    GetBool(bool bCondition) { return bCondition;  };
 
     //functions for test ----------------
-    char*   StrCat3(char* str1, char* str2, char* str3);
-    char*   StrCat4(char* str1, char* str2, char* str3, char* str4);
+    string  StrCat3(const string& str1, const string& str2, const string& str3);
+    string  StrCat4(const string& str1, const string& str2, const string& str3, const string& str4);
     int     GetInt100() {  return 100;  };
     char*   GetStrPlus100(int nCnt);
     char*   GetStrSumAndPlus100(int nVal1, int nVal2);
-    char*   GetStrSum(int nVal1, char* szVal2);
-    char*   GetStrSum3(int nVal1, char* szVal2, int nVal3);
-    bool    testBool(int nVal1, char* szVal2, bool boolFlag);
+    char*   GetStrSum(int nVal1, const char* szVal2);
+    char*   GetStrSum3(int nVal1, const char* szVal2, int nVal3);
+    bool    testBool(int nVal1, const char* szVal2, bool boolFlag);
     bool    testBool2(int nVal, bool boolFlag);
     //functions for test ----------------
 
@@ -41,7 +41,7 @@ public:
     CUserFunctions();
     ~CUserFunctions();
     
-    bool GetStringSingleQuotationsBothSidesRemoved(char* strExpression);
+    bool GetStringSingleQuotationsBothSidesRemoved(string& strExpression);
     bool IsThisUserFunction(const char* strFuncName,  IT_MAP_USER_FUNC& itFound);    
        
     bool InvokeUserFunction(expression_node* pRoot, expression_node* pFuncArgLeft, expression_node* pFuncArgRight);

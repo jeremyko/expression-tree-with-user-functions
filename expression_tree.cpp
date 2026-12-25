@@ -140,7 +140,6 @@ bool ExpressionTree::SetInfixExpression(const char* inFix)
     while (1)
     {
         ItemTokenInfo token;
-        memset(&token, 0x00, sizeof(token));
         if (!parser.GetToken(&token))
         {
             bErrorOccurred = true;
@@ -365,17 +364,10 @@ void ExpressionTree::EvaluateStringCondition(
     switch (root->nDetailedType)
     {
     case OPERATOR_PLUS:
-        if ( strlen ( pRsltLeft->expressionResult.strResult ) + strlen ( pRsltRight->expressionResult.strResult ) >= 
-             sizeof( root->expressionResult.strResult ) )
-        {
-            cout << "Error : too long string" << "\n";
-            return;
-        }
-        strcat(root->expressionResult.strResult , pRsltLeft->expressionResult.strResult);
-        strcat ( root->expressionResult.strResult, pRsltRight->expressionResult.strResult );
+        root->expressionResult.strResult = pRsltLeft->expressionResult.strResult + pRsltRight->expressionResult.strResult;
         break;
 	case COMPARE_EQUALS:
-		if ( strcmp ( pRsltLeft->expressionResult.strResult, pRsltRight->expressionResult.strResult ) == 0 )  //20140408
+		if ( pRsltLeft->expressionResult.strResult == pRsltRight->expressionResult.strResult )  //20140408
 		{
 			root->expressionResult.bResult = true;
 		}
@@ -449,35 +441,35 @@ void ExpressionTree::EvaluateStringCondition(
         break;
 
     case COMPARE_NOT_EQUALS:
-        if ( strcmp ( pRsltLeft->expressionResult.strResult, pRsltRight->expressionResult.strResult ) != 0 )
+        if ( pRsltLeft->expressionResult.strResult != pRsltRight->expressionResult.strResult )
         {
             root->expressionResult.bResult = true;
         }        
         break;
 
     case COMPARE_GREATER_THAN:
-        if ( strcmp ( pRsltLeft->expressionResult.strResult, pRsltRight->expressionResult.strResult ) > 0 )
+        if ( pRsltLeft->expressionResult.strResult > pRsltRight->expressionResult.strResult )
         {
             root->expressionResult.bResult = true;
         }        
         break;
 
     case COMPARE_GREATER_EQUALS:
-        if ( strcmp ( pRsltLeft->expressionResult.strResult, pRsltRight->expressionResult.strResult ) >= 0 )
+        if ( pRsltLeft->expressionResult.strResult >= pRsltRight->expressionResult.strResult )
         {
             root->expressionResult.bResult = true;
         }
         break;
 
     case COMPARE_LESS_THAN:
-        if ( strcmp ( pRsltLeft->expressionResult.strResult, pRsltRight->expressionResult.strResult ) < 0 )
+        if ( pRsltLeft->expressionResult.strResult < pRsltRight->expressionResult.strResult )
         {
             root->expressionResult.bResult = true;
         }
         break;
 
     case COMPARE_LESS_EQUALS:
-        if ( strcmp ( pRsltLeft->expressionResult.strResult, pRsltRight->expressionResult.strResult ) <= 0 )
+        if ( pRsltLeft->expressionResult.strResult <= pRsltRight->expressionResult.strResult )
         {
             root->expressionResult.bResult = true;
         }
@@ -882,10 +874,7 @@ bool ExpressionTree::SetRealPlaceHolderValue( expression_node* root)
         return true;
     }
 
-    char szTemp[100];
-    memset(&szTemp, 0x00, sizeof(szTemp));
-    strncpy(szTemp, root->strVal + 4, strlen(root->strVal) - 4);
-    int nIndex = atoi(szTemp) - 1;
+    int nIndex = atoi(root->strVal.c_str() + strlen(PLACE_HOLDER_PREFIX)) - 1;
     if (nIndex < 0)
     {
         root->expressionResult.bResult = false;        
@@ -895,7 +884,7 @@ bool ExpressionTree::SetRealPlaceHolderValue( expression_node* root)
     //$ph1 / :$ph2            
     if ( placeHolderArray [ nIndex ].GetDataType ( ) == NODE_LITERAL )
     {   
-        strcpy ( root->expressionResult.strResult, placeHolderArray [ nIndex ].GetStringData ( ) );
+        root->expressionResult.strResult = placeHolderArray [ nIndex ].GetStringData ( );
     }
     else if ( placeHolderArray [ nIndex ].GetDataType ( ) == NODE_NUMBER )
     {
@@ -964,14 +953,13 @@ bool ExpressionTree::PrepareFunctionArgs(expression_node *root)
 void ExpressionTree::RemoveQuotationsOfPlaceHolder(expression_node *root)
 {
     //value of placeholder can be both abc and 'abc'
-    char* strResult = root->expressionResult.strResult;
-    int nLength = strlen(strResult);
+    string& strResult = root->expressionResult.strResult;
+    size_t nLength = strResult.length();
 
     if (root->nType == NODE_PLACE_HOLDER && nLength >= 2 &&
         strResult[0] == CHAR_SINGLE_QUOTATION && strResult[nLength - 1] == CHAR_SINGLE_QUOTATION)
     {
-        memmove(strResult, strResult + 1, nLength - 2);
-        strResult[nLength - 2] = 0;
+        strResult = strResult.substr(1, nLength - 2);
     }
 }
 
@@ -982,7 +970,7 @@ void ExpressionTree::EvaluateLogic(expression_node *root, expression_node* pRslt
     root->expressionResult.bResult = false;
     root->expressionResult.nResultType = NODE_UNKNOWN;
     root->expressionResult.nResultDetailedType = NODE_UNKNOWN;
-    root->expressionResult.strResult[0] = 0;
+    root->expressionResult.strResult.clear();
 
     if (root->nType == NODE_USER_FUNCTIION) //////////////////////////
     {  
@@ -1031,13 +1019,13 @@ void ExpressionTree::EvaluateLogic(expression_node *root, expression_node* pRslt
         {
             //if expression is '12'='1'+'2' , strip off both side's single quotations..
             if ( pRsltLeft->strVal [ 0 ] == CHAR_SINGLE_QUOTATION &&
-                 pRsltLeft->strVal [ strlen ( pRsltLeft->strVal ) - 1 ] == CHAR_SINGLE_QUOTATION )
+                 pRsltLeft->strVal [ pRsltLeft->strVal.length ( ) - 1 ] == CHAR_SINGLE_QUOTATION )
             {
                 userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltLeft->strVal );
                 userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltLeft->expressionResult.strResult );
             }
             if ( pRsltRight->strVal [ 0 ] == CHAR_SINGLE_QUOTATION &&
-                 pRsltRight->strVal [ strlen ( pRsltRight->strVal ) - 1 ] == CHAR_SINGLE_QUOTATION )
+                 pRsltRight->strVal [ pRsltRight->strVal.length ( ) - 1 ] == CHAR_SINGLE_QUOTATION )
             {
                 userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltRight->strVal );
                 userFuncs.GetStringSingleQuotationsBothSidesRemoved ( pRsltRight->expressionResult.strResult );
@@ -1210,6 +1198,11 @@ bool ExpressionTree::SetNumberLongValueOfPlaceHolder(int nPos, long nVal)   //us
 bool ExpressionTree::SetStringValueOfPlaceHolder(int nPos, const char* strVal) //using placeholder
 {
     if ( nPos < 1 || nPos - 1 >= MAX_PLACE_HOLDER  )
+    {
+        return false;
+    }
+
+    if ( strVal == NULL )
     {
         return false;
     }
@@ -1436,12 +1429,12 @@ bool ExpressionTree::BuildExpressionTree()
             {                
                 if (NUMBER_LONG == it->nDetailedType)
                 {
-                    node-> nLongValue = atol(it->strValue);
+                    node-> nLongValue = atol(it->strValue.c_str());
                     node->expressionResult.nResultLong = node->nLongValue;
                 }
                 else if (NUMBER_FLOAT == it->nDetailedType)
                 {
-                    node-> nFloatValue = (float)atof(it->strValue);
+                    node-> nFloatValue = (float)atof(it->strValue.c_str());
                     node->expressionResult.nResultFloat = node->nFloatValue;
                 }
                 else
@@ -1451,8 +1444,8 @@ bool ExpressionTree::BuildExpressionTree()
             }
             else 
             {
-                memcpy(&node->strVal, it->strValue, sizeof(node->strVal));
-                memcpy ( &node->expressionResult.strResult, it->strValue, sizeof( node->expressionResult.strResult ) );
+                node->strVal = it->strValue;
+                node->expressionResult.strResult = it->strValue;
             }
             
             node->nType = it->nType;

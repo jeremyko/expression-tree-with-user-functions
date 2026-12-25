@@ -107,18 +107,9 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
         {
             nLength = GetIdentifierCount(strExpression);
 
-            char szTemp[sizeof(pResult->strValue)];
-            memset(&szTemp, 0x00, sizeof(szTemp));
-            if (nLength >= (int)sizeof(szTemp))
-            {
-                cout << "Too long token" << endl;
-                pResult->nType = TKN_ERROR;
-                pResult->nLength = 0;
-                return false;
-            }
-            strncpy(szTemp, strExpression, nLength);
+            string strTemp(strExpression, nLength);
             IT_MAP_USER_FUNC itFound;
-            if (funcMap.IsThisUserFunction(szTemp, itFound))
+            if (funcMap.IsThisUserFunction(strTemp.c_str(), itFound))
             {
                 pResult->nType = NODE_USER_FUNCTIION;
                 pResult->nDetailedType = USER_FUNCTIION;
@@ -370,15 +361,6 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
 			return false;
 		}
                         
-        int nSignLength = (bThisIsNegativeNumber || bThisIsPositiveNumber) ? 1 : 0;
-        if (nLength + nSignLength >= (int)sizeof(pResult->strValue))
-        {
-            cout << "Too long token" << endl;
-            pResult->nType = TKN_ERROR;
-            pResult->nLength = 0;
-            return false;
-        }
-
         pResult->nLength = nLength;
         bPreviousTokenIsUserFunction = (NODE_USER_FUNCTIION == pResult->nType);
         
@@ -386,16 +368,15 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
         {
             if (bThisIsNegativeNumber )
             {
-                strcat(pResult->strValue, "-");
+                pResult->strValue = "-";
             }
             else
             {
-                strcat(pResult->strValue, "+");
+                pResult->strValue = "+";
             }            
-            strncpy(pResult->strValue+1, strExpression, nLength);
-            *(pResult->strValue + nLength+1) = 0;
+            pResult->strValue.append(strExpression, nLength);
 
-            if (NULL == strchr(pResult->strValue, '.'))
+            if (string::npos == pResult->strValue.find('.'))
             {
                 pResult->nDetailedType = NUMBER_LONG;
             }
@@ -406,12 +387,11 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
         }
         else
         {
-            strncpy(pResult->strValue, strExpression, nLength);
-            *(pResult->strValue + nLength) = 0;
+            pResult->strValue.assign(strExpression, nLength);
 
             if (pResult->nType == NODE_NUMBER)
             {
-                if (NULL == strchr(pResult->strValue, '.'))
+                if (string::npos == pResult->strValue.find('.'))
                 {
                     pResult->nDetailedType = NUMBER_LONG;
                 }
@@ -424,9 +404,8 @@ bool CTokenParser::GetToken(ItemTokenInfo* pResult)
                
         if (pResult->nType == NODE_NUMBER)
         {
-            char* pDot = strchr(pResult->strValue, '.');
-            if (NULL == strpbrk(pResult->strValue, "0123456789") ||
-                (pDot != NULL && strchr(pDot + 1, '.') != NULL)) // . , 1.2.3
+            if (string::npos == pResult->strValue.find_first_of("0123456789") ||
+                pResult->strValue.find('.') != pResult->strValue.rfind('.')) // . , 1.2.3
             {
                 cout << "Invalid number" << endl;
                 pResult->nType = TKN_ERROR;

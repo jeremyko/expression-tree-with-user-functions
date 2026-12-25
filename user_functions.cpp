@@ -79,29 +79,22 @@ bool CUserFunctions::IsThisUserFunction(const char* strFuncName, IT_MAP_USER_FUN
 }
 
 //remove single quotations both sides
-bool CUserFunctions::GetStringSingleQuotationsBothSidesRemoved(char* strExpression)
+bool CUserFunctions::GetStringSingleQuotationsBothSidesRemoved(string& strExpression)
 {    
-    char *quotPtr = strchr(strExpression, '\'');
-    if (quotPtr == NULL)
+    size_t nStart = strExpression.find('\'');
+    if (nStart == string::npos)
     {
         //cout << "no single quot :" << strExpression << endl;
         return false;
     }
 
-    int position = quotPtr - strExpression;
-    char attrValue[1024];
-    memset(&attrValue, 0x00, sizeof(attrValue));
-    strncpy(attrValue, strExpression + position + 1, strlen(strExpression) - position);
-
-    quotPtr = strchr(attrValue, '\'');
-    if (quotPtr == NULL)
+    size_t nEnd = strExpression.find('\'', nStart + 1);
+    if (nEnd == string::npos)
     {
         //cout << "no single quot :" << strExpression << endl;
         return false;
     }    
-    position = quotPtr - attrValue;    
-    memset(strExpression, 0x00, sizeof(attrValue));
-    strncpy(strExpression, attrValue, position);
+    strExpression = strExpression.substr(nStart + 1, nEnd - nStart - 1);
 
     return true;
 }
@@ -116,40 +109,25 @@ bool CUserFunctions::InvokeUserFunction(expression_node* pRoot,
     //cout << "InvokeUserFunction " << endl;
     if (strcmp(pRoot->userFuncInfo.strFuncName, "StrCat") == 0) //2 arg
     {
-        char* strRslt = StrCat ( pFuncArgLeft->expressionResult.strResult,
-                              pFuncArgRight->expressionResult.strResult );
-        if (strRslt == NULL)
-        {
-            return false;
-        }
-        strcpy ( pRoot->expressionResult.strResult, strRslt );
+        pRoot->expressionResult.strResult = StrCat ( pFuncArgLeft->expressionResult.strResult,
+                                          pFuncArgRight->expressionResult.strResult );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "StrCat3") == 0) //3 arg
     {
-        char* strRslt = StrCat3 ( pFuncArgLeft->expressionResult.strResult,
-                               pFuncArgRight->expressionResult.strResult,
-                               pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.strResult );
-        if (strRslt == NULL)
-        {
-            return false;
-        }
-        strcpy ( pRoot->expressionResult.strResult, strRslt );
+        pRoot->expressionResult.strResult = StrCat3 ( pFuncArgLeft->expressionResult.strResult,
+                                           pFuncArgRight->expressionResult.strResult,
+                                           pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.strResult );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "StrCat4") == 0) //4 arg
     {
-        char* strRslt = StrCat4 ( pFuncArgLeft->expressionResult.strResult,
-                               pFuncArgRight->expressionResult.strResult,
-                               pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.strResult,
-                               pFuncArgRight->rightSiblingForMore2funcArgs->rightSiblingForMore2funcArgs->expressionResult.strResult );
-        if (strRslt == NULL)
-        {
-            return false;
-        }
-        strcpy ( pRoot->expressionResult.strResult, strRslt );
+        pRoot->expressionResult.strResult = StrCat4 ( pFuncArgLeft->expressionResult.strResult,
+                                           pFuncArgRight->expressionResult.strResult,
+                                           pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.strResult,
+                                           pFuncArgRight->rightSiblingForMore2funcArgs->rightSiblingForMore2funcArgs->expressionResult.strResult );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "StrLen") == 0)
     {        
-        pRoot->expressionResult.nResultLong = StrLen(pFuncArgLeft->expressionResult.strResult);
+        pRoot->expressionResult.nResultLong = StrLen(pFuncArgLeft->expressionResult.strResult.c_str());
     }
 
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "SumInt") == 0)
@@ -175,7 +153,7 @@ bool CUserFunctions::InvokeUserFunction(expression_node* pRoot,
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "AsciiToInt") == 0)
     {
-        pRoot->expressionResult.nResultLong = AsciiToInt ( pFuncArgLeft->expressionResult.strResult );
+        pRoot->expressionResult.nResultLong = AsciiToInt ( pFuncArgLeft->expressionResult.strResult.c_str() );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "GetInt100") == 0)
     {
@@ -183,22 +161,22 @@ bool CUserFunctions::InvokeUserFunction(expression_node* pRoot,
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "GetStrPlus100") == 0)
     {
-        strcpy ( pRoot->expressionResult.strResult, GetStrPlus100 ( pFuncArgLeft->expressionResult.nResultLong ) );
+        pRoot->expressionResult.strResult = GetStrPlus100 ( pFuncArgLeft->expressionResult.nResultLong );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "GetStrSumAndPlus100") == 0)
     {
-        strcpy ( pRoot->expressionResult.strResult, GetStrSumAndPlus100 ( pFuncArgLeft->expressionResult.nResultLong,
-            pFuncArgRight->expressionResult.nResultLong ) );
+        pRoot->expressionResult.strResult = GetStrSumAndPlus100 ( pFuncArgLeft->expressionResult.nResultLong,
+            pFuncArgRight->expressionResult.nResultLong );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "GetStrSum") == 0)
     {
-        strcpy ( pRoot->expressionResult.strResult, GetStrSum ( pFuncArgLeft->expressionResult.nResultLong,
-            pFuncArgRight->expressionResult.strResult ) );
+        pRoot->expressionResult.strResult = GetStrSum ( pFuncArgLeft->expressionResult.nResultLong,
+            pFuncArgRight->expressionResult.strResult.c_str() );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "GetStrSum3") == 0)
     {        
-        strcpy ( pRoot->expressionResult.strResult, GetStrSum3 ( pFuncArgLeft->expressionResult.nResultLong,
-            pFuncArgRight->expressionResult.strResult, pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.nResultLong ) );
+        pRoot->expressionResult.strResult = GetStrSum3 ( pFuncArgLeft->expressionResult.nResultLong,
+            pFuncArgRight->expressionResult.strResult.c_str(), pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.nResultLong );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "GetBool") == 0)
     {        
@@ -207,7 +185,7 @@ bool CUserFunctions::InvokeUserFunction(expression_node* pRoot,
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "testBool") == 0)
     {        
         pRoot->expressionResult.bResult = testBool ( pFuncArgLeft->expressionResult.nResultLong, 
-                                                     pFuncArgRight->expressionResult.strResult, 
+                                                     pFuncArgRight->expressionResult.strResult.c_str(), 
                                                      pFuncArgRight->rightSiblingForMore2funcArgs->expressionResult.bResult );
     }
     else if (strcmp(pRoot->userFuncInfo.strFuncName, "testBool2") == 0)
@@ -220,7 +198,7 @@ bool CUserFunctions::InvokeUserFunction(expression_node* pRoot,
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-char*   CUserFunctions::GetStrSum3(int nVal1, char* szVal2, int nVal3)
+char*   CUserFunctions::GetStrSum3(int nVal1, const char* szVal2, int nVal3)
 {
     memset(&szReturn, 0x00, sizeof(szReturn));
     sprintf(szReturn, "%ld", nVal1 + atol(szVal2) + nVal3 );
@@ -229,7 +207,7 @@ char*   CUserFunctions::GetStrSum3(int nVal1, char* szVal2, int nVal3)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-char*   CUserFunctions::GetStrSum(int nVal1, char* szVal2)
+char*   CUserFunctions::GetStrSum(int nVal1, const char* szVal2)
 {
     memset(&szReturn, 0x00, sizeof(szReturn));
     sprintf(szReturn, "%ld", nVal1 + atol(szVal2) );
@@ -256,7 +234,7 @@ char*  CUserFunctions::GetStrPlus100(int nCnt)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-bool CUserFunctions::testBool(int nVal1, char* szVal2, bool boolFlag)
+bool CUserFunctions::testBool(int nVal1, const char* szVal2, bool boolFlag)
 {
     if (boolFlag)
     {
@@ -304,48 +282,20 @@ int CUserFunctions::SumInt4(int n1, int n2, int n3, int n4)
 
 
 ///////////////////////////////////////////////////////////////////////////////
-char* CUserFunctions::StrCat( char* str1,  char* str2)
+string CUserFunctions::StrCat(const string& str1, const string& str2)
 {
-    if ( strlen ( str1 ) + strlen ( str2 ) >= sizeof( szReturn ) )
-    {
-        return NULL; //too long
-    }
-    memset ( &szReturn, 0x00, sizeof( szReturn ) );
-    strcat ( szReturn, str1 );
-    strcat ( szReturn, str2 );
-
-    return szReturn;
-
+    return str1 + str2;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-char* CUserFunctions::StrCat3(char* str1, char* str2, char* str3)
-{   
-    if ( strlen ( str1 ) + strlen ( str2 ) + strlen ( str3 ) >= sizeof( szReturn ) )
-    {
-        return NULL; //too long
-    }
-    memset ( &szReturn, 0x00, sizeof( szReturn ) );
-    strcat ( szReturn, str1 );
-    strcat ( szReturn, str2 );
-    strcat ( szReturn, str3 );
-    
-    return szReturn ;
+string CUserFunctions::StrCat3(const string& str1, const string& str2, const string& str3)
+{
+    return str1 + str2 + str3;
 }
 
-char* CUserFunctions::StrCat4(char* str1, char* str2, char* str3, char* str4)
-{    
-    if ( strlen ( str1 ) + strlen ( str2 ) + strlen ( str3 ) + strlen ( str4 ) >= sizeof( szReturn ) )
-    {
-        return NULL; //too long
-    }
-    memset ( &szReturn, 0x00, sizeof( szReturn ) );
-    strcat ( szReturn, str1 );
-    strcat ( szReturn, str2 );
-    strcat ( szReturn, str3 );
-    strcat ( szReturn, str4 );
-
-    return szReturn;
+string CUserFunctions::StrCat4(const string& str1, const string& str2, const string& str3, const string& str4)
+{
+    return str1 + str2 + str3 + str4;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

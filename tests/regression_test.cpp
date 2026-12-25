@@ -19,7 +19,7 @@ static void ExpectString(const char* strExp, const char* strExpected)
     ExpressionTree expTree;
     ASSERT_TRUE(expTree.SetInfixExpression(strExp));
     EXPECT_TRUE(expTree.EvaluateExpression());
-    EXPECT_STREQ(strExpected, expTree.GetResult()->strResult);
+    EXPECT_STREQ(strExpected, expTree.GetResult()->strResult.c_str());
 }
 
 static void ExpectBool(const char* strExp, bool bExpected)
@@ -109,12 +109,12 @@ TEST(RegressionTest, PlaceHolderInAnyFunctionArg)
     expTree.SetStringValueOfPlaceHolder(1, "b");
     expTree.SetStringValueOfPlaceHolder(2, "d");
     EXPECT_TRUE(expTree.EvaluateExpression());
-    EXPECT_STREQ("abcd", expTree.GetResult()->strResult);
+    EXPECT_STREQ("abcd", expTree.GetResult()->strResult.c_str());
 
     ASSERT_TRUE(expTree.SetInfixExpression("StrCat3('a','b',:$ph1)"));
     expTree.SetStringValueOfPlaceHolder(1, "c");
     EXPECT_TRUE(expTree.EvaluateExpression());
-    EXPECT_STREQ("abc", expTree.GetResult()->strResult);
+    EXPECT_STREQ("abc", expTree.GetResult()->strResult.c_str());
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -125,7 +125,7 @@ TEST(RegressionTest, EvaluateAgain)
     for (int i = 0; i < 3; i++)
     {
         EXPECT_TRUE(expTree.EvaluateExpression());
-        EXPECT_STREQ("ab", expTree.GetResult()->strResult);
+        EXPECT_STREQ("ab", expTree.GetResult()->strResult.c_str());
     }
 
     ASSERT_TRUE(expTree.SetInfixExpression(":$ph1+:$ph2"));
@@ -134,7 +134,7 @@ TEST(RegressionTest, EvaluateAgain)
     EXPECT_TRUE(expTree.EvaluateExpression());
     expTree.SetStringValueOfPlaceHolder(1, "C");
     EXPECT_TRUE(expTree.EvaluateExpression());
-    EXPECT_STREQ("CB", expTree.GetResult()->strResult);
+    EXPECT_STREQ("CB", expTree.GetResult()->strResult.c_str());
 
     //result of previous evaluation should not remain
     ASSERT_TRUE(expTree.SetInfixExpression(":$ph1=1"));
@@ -166,7 +166,7 @@ TEST(RegressionTest, PlaceHolderAndStringLiteral)
     ASSERT_TRUE(expTree.SetInfixExpression(":$ph1+'x'"));
     expTree.SetStringValueOfPlaceHolder(1, "A");
     EXPECT_TRUE(expTree.EvaluateExpression());
-    EXPECT_STREQ("Ax", expTree.GetResult()->strResult);
+    EXPECT_STREQ("Ax", expTree.GetResult()->strResult.c_str());
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -233,18 +233,27 @@ TEST(RegressionTest, InvalidDivision)
 ///////////////////////////////////////////////////////////////////////////////
 TEST(RegressionTest, LongString)
 {
-    string strA(600, 'a');
-    string strB(600, 'b');
-    ExpectEvaluationFail(("'" + strA + "'+'" + strB + "'").c_str());
-    ExpectEvaluationFail(("StrCat('" + strA + "','" + strB + "')").c_str());
-    ExpectEvaluationFail(("StrCat3('" + strA + "','','" + strB + "')").c_str());
-    ExpectEvaluationFail(("StrCat4('" + strA + "','','','" + strB + "')").c_str());
+    string strA(5000, 'a');
+    string strB(5000, 'b');
+    string strAB = strA + strB;
+    ExpectString(("'" + strA + "'+'" + strB + "'").c_str(), strAB.c_str());
+    ExpectString(("StrCat('" + strA + "','" + strB + "')").c_str(), strAB.c_str());
+    ExpectString(("StrCat3('" + strA + "','','" + strB + "')").c_str(), strAB.c_str());
+    ExpectString(("StrCat4('" + strA + "','','','" + strB + "')").c_str(), strAB.c_str());
+    ExpectString(("'" + strA + "'").c_str(), strA.c_str());
+    ExpectLong(("StrLen('" + strA + "'+'" + strB + "')").c_str(), 10000);
+    ExpectLong((string(2000, '0') + "1+1").c_str(), 2);
 
-    ExpectBool((string(300, 'a') + "=" + string(300, 'a')).c_str(), true);
-    ExpectBool(("'" + string(1021, 'a') + "'='" + string(1021, 'a') + "'").c_str(), true);
-    ExpectWrongExpression(("'" + string(1022, 'a') + "'='b'").c_str());
-    ExpectWrongExpression((string(1024, 'a') + "='b'").c_str());
-    ExpectWrongExpression(("-" + string(1023, '1') + "=1").c_str());
+    ExpectBool((strA + "=" + strA).c_str(), true);
+    ExpectBool(("'" + strA + "'='" + strA + "b'").c_str(), false);
+
+    ExpressionTree expTree;
+    ASSERT_TRUE(expTree.SetInfixExpression((":$ph1='" + strA + "'").c_str()));
+    EXPECT_TRUE(expTree.SetStringValueOfPlaceHolder(1, strA.c_str()));
+    EXPECT_TRUE(expTree.EvaluateExpression());
+    EXPECT_TRUE(expTree.SetStringValueOfPlaceHolder(1, (strA + "a").c_str()));
+    EXPECT_FALSE(expTree.EvaluateExpression());
+    EXPECT_FALSE(expTree.SetStringValueOfPlaceHolder(1, NULL));
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -310,7 +319,7 @@ TEST(RegressionTest, SingleOperand)
     {
         EXPECT_TRUE(expTree.EvaluateExpression());
         EXPECT_EQ(NODE_LITERAL, expTree.GetResult()->nResultType);
-        EXPECT_STREQ("abc", expTree.GetResult()->strResult);
+        EXPECT_STREQ("abc", expTree.GetResult()->strResult.c_str());
     }
 }
 
